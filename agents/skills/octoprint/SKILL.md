@@ -16,7 +16,7 @@ $O files [N]                 # newest N .gcode files (default 15): path, bytes, 
 $O info NAME                 # one file: size, date, estimated time, filament length
 $O upload part.gcode         # upload only (never selects or prints); verifies remote size == local
 $O upload part.gcode --select  # upload and load it, ready to print from the printer
-$O snapshot out.jpg          # webcam still; exits 1 if the camera is down (it returns 503 when unplugged)
+$O snapshot out.jpg          # webcam still. NO WEBCAM is installed right now: don't call this, it just fails
 $O pause | resume
 $O print NAME --confirm      # starts a print
 $O cancel --confirm          # kills the running job
@@ -26,7 +26,8 @@ $O cancel --confirm          # kills the running job
 
 - **Upload freely. Starting a print is a physical action.** Run `print --confirm` only when the user asked
   for a print in this conversation. Even then, check first with `status` that the printer is
-  Operational and not already printing. Remind them to check the bed is clear, because you can't see it.
+  Operational and not already printing. There's no webcam, so ask the user to confirm the bed is clear
+  unless they already said so.
 - **Never pass `--confirm` to `cancel` on your own judgment.** A failing print is the user's call. Report what you see.
 - **Never overwrite the file that's printing.** Run `status` before you upload. If the name matches the
   current job, upload under a new name (`part_v2.gcode`); OctoPrint rejects the overwrite anyway.
