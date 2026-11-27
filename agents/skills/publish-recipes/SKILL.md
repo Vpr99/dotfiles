@@ -6,7 +6,7 @@ description: Imports recipes from a URL into Eric's Obsidian vault and ships the
 # Publish recipes
 
 Notes: `~/Vault/Cooking/` (`type: recipe`). Images: `../Raw/assets/` next to it.
-Site repo: `/Users/ericskram/code/personal/ericskram.com`. The generator is `tools/recipes` (Go). It writes static HTML to `recipes/`, which is committed, and Vercel serves it with no build step.
+Site repo: `/Users/ericskram/code/personal/ericskram.com`. The generator is `tools/recipes` (Go). It writes static HTML to `recipes/`, which is committed. Cloudflare Workers serves the repo as static assets with no build step: Workers Builds deploys on merge to `main`.
 
 ## Import a URL
 
@@ -72,7 +72,7 @@ One or two sentences. This becomes the meta description only; it is NOT rendered
 3. Generate: `go -C tools/recipes test ./... && go -C tools/recipes run . -out ../../recipes`
    - It wipes and rewrites `recipes/`. Read every log line: missing embeds get dropped from the page, and a frontmatter type error aborts the run.
 4. Review: `git status --short` should show only the recipes you meant to change. For a new one, strip tags from `recipes/<slug>/index.html` and check the vitals, ingredients, steps, and callouts.
-5. Commit ("Republished recipes (added X)"), push, `gh pr create --fill --base main`. Ask Eric before pushing. If he says merge (he usually does), run `gh pr merge --squash --delete-branch`. Merging deploys on Vercel.
+5. Commit ("Republished recipes (added X)"), push, `gh pr create --fill --base main`. Ask Eric before pushing. If he says merge (he usually does), run `gh pr merge --squash --delete-branch`. Merging deploys on Cloudflare Workers (Workers Builds deploys on merge to `main`).
 
 ## What gets published
 
