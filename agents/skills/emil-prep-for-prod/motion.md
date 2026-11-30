@@ -34,14 +34,14 @@ Entering or exiting the screen?     → ease-out
 Already on screen, moving/resizing? → ease-in-out
 Hover, color, shadow?               → ease, ~150ms
 Constant motion (spinner, marquee)? → linear
-ease-in alone                       → only as the exit half of an enter/exit pair
+ease-in alone                       → only a subtle exit ≤150ms paired with an ease-out enter
 ```
 
 Use the project's easing tokens when they exist (Hard Rule 7). When they don't, a strong default for entrances is `cubic-bezier(0.32, 0.72, 0, 1)`.
 
 ## F3. UI animation stays under 300ms — SHOULD FIX
 
-If it feels slow, it is slow. Past 300ms the user is waiting for the interface to finish performing before they can act.
+If it feels slow, it is slow. Past 300ms the user is waiting for the interface to finish performing before they can act. Page-level transitions (300–400ms) are the named exception, and gesture springs are judged by how fast they settle, not by a ms cap.
 
 **Hunt for:** durations of 400ms and up (`duration-500`, `duration: 0.5`, `0.6s`) on product UI; `transition` with a long `delay`.
 
@@ -88,7 +88,7 @@ Radix and Base UI expose the origin as a CSS variable; use it.
 
 `@keyframes` restart from zero when retriggered. A drawer closed while it's still opening jumps to fully open and then plays the close. A toast stack that re-runs its entrance whenever a sibling is added flickers. Transitions and springs retarget from wherever the element currently is.
 
-**Hunt for:** `@keyframes` / `animation:` on anything with an open/closed toggle (drawers, accordions, toggles, tabs, toasts); gesture-driven motion (drag-to-dismiss, sheets) using a fixed-duration tween instead of a spring.
+**Hunt for:** `@keyframes` / `animation:` on anything with an open/closed toggle (drawers, accordions, toggles, tabs, toasts); gesture-driven motion (drag-to-dismiss, sheets) using a fixed-duration tween instead of a spring. The spring takes `visualDuration` (`{ type: "spring", visualDuration: 0.5, bounce: 0 }`); a `duration` spring starts from rest and drops the release velocity.
 
 ```css
 .drawer { transform: translateX(-100%); transition: transform 250ms cubic-bezier(0.32, 0.72, 0, 1); }
@@ -133,11 +133,11 @@ Fix: keep the hovered element still and animate a child, so the hit area never m
 
 ## F11. Sequential tooltips don't each wait — POLISH
 
-A tooltip delay (~200ms) stops tooltips firing on incidental mouse travel. But once one is open, moving along a toolbar should open the next instantly, with no delay and no entrance animation. Most primitives have this built in (Radix `Tooltip.Provider` with `skipDelayDuration`, Base UI's tooltip provider); the finding is a provider that's missing or mounted per tooltip instead of once.
+A tooltip delay (~500ms) stops tooltips firing on incidental mouse travel. But once one is open, moving along a toolbar should open the next instantly, with no delay and no entrance animation. Most primitives have this built in (Radix `Tooltip.Provider` with `skipDelayDuration`, Base UI's tooltip provider); the finding is a provider that's missing or mounted per tooltip instead of once (shadcn's `Tooltip` does this by default). Fix with `/emil-interaction-details`.
 
 ## F12. Staggers are short — POLISH
 
-Eight items entering at once read as a flash; staggered at 30–50ms they read as arrival. A 150ms stagger across twelve items makes the user wait two seconds for a list. Cap the total: stagger × count stays under ~400ms.
+Eight items entering at once read as a flash; staggered at 30–50ms they read as arrival. A 150ms stagger across twelve items makes the user wait two seconds for a list. Cap the total: stagger × count stays under ~400ms. A hero of up to four blocks is the exception: ~100ms between blocks.
 
 ## F13. Watch it on a slow device, slowed down — always
 

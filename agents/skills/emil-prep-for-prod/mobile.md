@@ -32,14 +32,18 @@ iOS Safari zooms the page when focus lands on an input under 16px and doesn't zo
 
 ```css
 input, textarea, select { font-size: 16px; }
+```
 
-/* if desktop needs smaller inputs */
+If desktop needs smaller inputs, make the small size the default and restore 16px wherever the pointer is coarse:
+
+```css
+input, textarea, select { font-size: 14px; }
 @media (pointer: coarse) {
   input, textarea, select { font-size: 16px; }
 }
 ```
 
-Tailwind: `text-base md:text-sm` on the shared input. While there: `inputmode="numeric"` for codes, `inputmode="decimal"` for amounts, `type="email"` / `type="tel"` for their fields, `autocapitalize="none"` + `autocorrect="off"` on usernames and codes, `autocomplete="one-time-code"` on verification inputs, `enterkeyhint="search"` / `"send"` / `"done"` so the return key says what it does.
+Tailwind v4.1+: `text-base pointer-fine:text-sm` on the shared input. A width breakpoint (`md:text-sm`) is the bug in disguise: an iPad is wide and still zooms. While there: `inputmode="numeric"` for codes, `inputmode="decimal"` for amounts, `type="email"` / `type="tel"` for their fields, `autocapitalize="none"` + `autocorrect="off"` on usernames and codes, `autocomplete="one-time-code"` on verification inputs, `enterkeyhint="search"` / `"send"` / `"done"` so the return key says what it does.
 
 ## C4. Tap targets are 44px — SHOULD FIX
 
@@ -71,7 +75,7 @@ Two causes stack. `touch-action: manipulation` removes the double-tap-zoom wait 
 ```css
 button, a, input, [role="button"] { touch-action: manipulation; }
 
-.button { transition: transform 100ms var(--ease-out), background-color 100ms; }
+.button { transition: transform 150ms var(--ease-out), background-color 150ms; }
 .button:active { transform: scale(0.97); }
 ```
 
@@ -110,7 +114,7 @@ Fixed headers, bottom tab bars, toasts, and sheets sit under the notch or the ho
 
 ## C9. Scroll doesn't chain or pull-to-refresh in app UI — SHOULD FIX
 
-Inside an app shell, a drawer, or a chat list, scrolling past the end should not rubber-band the page or trigger Android's pull-to-refresh. `none` on the root, `contain` on inner scrollers. Never a `touchmove` + `preventDefault()` listener; it blocks scrolling and makes the listener non-passive.
+Inside an app shell, a drawer, or a chat list, scrolling past the end should not rubber-band the page or trigger Android's pull-to-refresh. `none` on the root, `contain` on inner scrollers. Never a `touchmove` + `preventDefault()` listener; it blocks scrolling and makes the listener non-passive. The one exception is a sheet's drag handler taking over at the top of its list (see `/emil-interaction-details`).
 
 **Hunt for:** `preventDefault` inside `touchmove`; inner scroll containers (`overflow-y: auto`) without `overscroll-behavior`; modals whose background scrolls when the modal content hits its end.
 
@@ -135,13 +139,14 @@ button, [role="button"], .tab, .chip, .drag-handle {
 
 ## C11. Gesture surfaces declare their axis — SHOULD FIX
 
-A horizontal carousel without `touch-action: pan-y` makes the page jitter while the track moves. A custom drag surface without `touch-action: none` fights the browser for every pointer event. And `touch-action: none` on something the user needs to scroll past traps them.
+A horizontal carousel without `touch-action: pan-y` makes the page jitter while the track moves. A custom drag surface that doesn't declare the axes it owns fights the browser for every pointer event. And `touch-action: none` on something the user needs to scroll past traps them: a one-axis gesture (a slider, a drag-to-dismiss sheet) gets the other axis's `pan-*`, and only a surface that owns both axes gets `none`.
 
 **Hunt for:** carousels, sliders, drag-to-dismiss sheets, sortable lists, and canvases with no `touch-action`.
 
 ```css
 .carousel     { touch-action: pan-y; }  /* I handle horizontal; browser keeps vertical */
-.drag-surface { touch-action: none; }   /* I handle every axis; only on a real gesture surface */
+.sheet-handle { touch-action: pan-x; }  /* I handle vertical; browser keeps horizontal */
+.drag-surface { touch-action: none; }   /* I handle every axis; only a canvas, map, or free 2D drag */
 ```
 
 For a native-scroll carousel, prefer `scroll-snap-type: x mandatory` on the track and `scroll-snap-align: start` on slides over a JS gesture.
@@ -167,15 +172,18 @@ Under `prefers-reduced-motion: reduce`, don't autoplay; show controls (A8).
 **Hunt for:** `autoFocus` / `autofocus` / `.focus()` in a mount effect with no pointer gate.
 
 ```jsx
-const isCoarse = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
-<input autoFocus={!isCoarse} />
+// In an effect, so the server and client renders agree
+useEffect(() => {
+  if (!window.matchMedia("(pointer: coarse)").matches) inputRef.current?.focus();
+}, []);
+<input ref={inputRef} />
 ```
 
 ## C14. The keyboard doesn't cover the input — SHOULD FIX
 
-Android Chrome overlays the software keyboard on top of the page by default, so a bottom-pinned composer or CTA ends up underneath it. `interactive-widget=resizes-content` in the viewport meta tag (C1) makes the keyboard shrink the layout viewport, so `100dvh` layouts react the way they do on iOS.
+Android Chrome overlays the software keyboard on top of the page by default, so a bottom-pinned composer or CTA ends up underneath it. `interactive-widget=resizes-content` in the viewport meta tag (C1) makes Android Chrome resize the layout viewport, so `100dvh` shrinks and bottom-pinned inputs stay above the keyboard. iOS Safari ignores it and never resizes the layout viewport (only the visual one), so a bottom composer there needs `window.visualViewport` handling (see `emil-mobile-native`).
 
-**Hunt for:** chat composers, comment boxes, and sticky form footers pinned with `position: fixed; bottom: 0`; the viewport meta tag missing `interactive-widget`.
+**Hunt for:** chat composers, comment boxes, and sticky form footers pinned with `position: fixed; bottom: 0`; the viewport meta tag missing `interactive-widget`. Any bottom composer goes on the device list: "open the keyboard on an iPhone and confirm the composer stays above it".
 
 ## C15. Fixed bottom CTAs don't cover the last field — SHOULD FIX
 

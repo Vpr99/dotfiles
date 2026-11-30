@@ -11,11 +11,11 @@ The sliding highlight span first, one button per variant, a hairline divider, th
 ```html
 <nav class="proto-picker" aria-label="Prototype variants">
   <span class="proto-picker-highlight" aria-hidden="true"></span>
-  <button class="proto-picker-item" data-active aria-current="true">Quiet</button>
-  <button class="proto-picker-item">Editorial</button>
-  <button class="proto-picker-item">Playful</button>
+  <button type="button" class="proto-picker-item" data-active aria-current="true">Quiet</button>
+  <button type="button" class="proto-picker-item">Editorial</button>
+  <button type="button" class="proto-picker-item">Playful</button>
   <span class="proto-picker-divider" aria-hidden="true"></span>
-  <button class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)">↻</button>
+  <button type="button" class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)">↻</button>
 </nav>
 ```
 

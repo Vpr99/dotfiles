@@ -26,7 +26,8 @@ A family whose name contains "Display" is not automatically a display face — m
 
 - One face is a fine answer. Two covers nearly every product. Past three, hierarchy dissolves into noise. Marketing pages get more latitude than application UI.
 - Weights and sizes obey the same economy: each exists to mark hierarchy, and stacking too many of them erases the very distinctions they were meant to draw.
-- Pair across categories, not within them. A serif for display over a sans for text reads as a considered split between showing and reading. Two nearly interchangeable grotesques read as an oversight.
+- Pair for the register first. Product UI and docs usually run one sans for headings and text, with a mono as the second face for code; size and weight carry the hierarchy. A separate display face earns its place only when the register calls for that voice, and its cut and weight still have to let it lead at the size it's set. Two nearly interchangeable grotesques read as an oversight anywhere.
+- After pairing, compare the faces at their assigned sizes, not their nominal pixel values. A small-x-height display face can read barely larger than a large-x-height text face; retune until the heading clearly wins.
 
 ## Scope: a fix is not a redesign
 

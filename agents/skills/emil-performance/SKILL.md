@@ -13,7 +13,7 @@ All CSS below is written as plain CSS for clarity. When implementing, match the 
 
 ### 1. Transition only what changes — never `transition: all`
 
-With `transition: all` (or Tailwind's bare `transition` class, which compiles to `transition-property: all`), every style change becomes a candidate animation: the browser must track the entire style object, properties you never meant to tween (padding, shadow, colors) start tweening whenever they change, and the engine loses the optimizations a narrow, known property list allows.
+With `transition: all` (or Tailwind's `transition-all` class, which compiles to `transition-property: all`), every style change becomes a candidate animation: the browser must track the entire style object, properties you never meant to tween (padding, shadow, colors) start tweening whenever they change, and the engine loses the optimizations a narrow, known property list allows.
 
 ```css
 /* Do — name each property that actually animates */
@@ -33,15 +33,16 @@ With `transition: all` (or Tailwind's bare `transition` class, which compiles to
 // Do — the property list is explicit
 <a className="transition-[translate,opacity] duration-100 ease-out">
 
-// Don't — bare `transition` is `transition-property: all` in disguise
-<a className="transition duration-100 ease-out">
+// Don't — `transition-all` is `transition-property: all`
+<a className="transition-all duration-100 ease-out">
 ```
 
-Tailwind note: `transition-transform` expands to the whole transform family (`transform, translate, scale, rotate`), so reach for it when only transforms move. Mixing in non-transform properties? Use the arbitrary-value form, e.g. `transition-[opacity,filter,scale]`.
+Tailwind note: bare `transition` is not `all`. It compiles to a fixed list (colors, opacity, shadow, transforms, filters), which is fine for a hover that changes color and shadow, but still name the properties when you know which ones move. `transition-transform` expands to the whole transform family (`transform, translate, scale, rotate`), so reach for it when only transforms move. Mixing in non-transform properties? Use the arbitrary-value form, e.g. `transition-[opacity,filter,scale]`.
 
 ### 2. Animate only compositor-friendly properties
 
 - Animate `transform` and `opacity`; avoid animating `height`, `width`, `padding`, `margin` (they trigger layout).
+- Short `color`, `background-color`, and `box-shadow` transitions on hover or state changes are fine: they repaint but don't touch layout. Just don't run them per frame on large areas.
 - `blur()` filters above 20px are expensive, especially in Safari. Keep blurs subtle and off frequently-animating elements.
 - Pause looping animations when off-screen (principle 8).
 
@@ -73,9 +74,10 @@ Browsers have gotten good at managing layers themselves, so treat this as a targ
 
 ### 4. Virtualize long lists
 
-Don't render hundreds of DOM nodes when only a handful are visible:
+Don't render hundreds of DOM nodes when only a handful are visible. Virtualize any list that is unbounded or can exceed 200 rows:
 
 ```jsx
+import { useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 
 function VirtualList({ items }) {
@@ -89,13 +91,17 @@ function VirtualList({ items }) {
 
   return (
     <div ref={parentRef} style={{ height: '400px', overflow: 'auto' }}>
-      <div style={{ height: virtualizer.getTotalSize() }}>
+      {/* The spacer is the rows' containing block: without `position: relative`
+          they position against the nearest positioned ancestor instead */}
+      <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
         {virtualizer.getVirtualItems().map((virtualItem) => (
           <div
             key={virtualItem.key}
             style={{
               position: 'absolute',
               top: virtualItem.start,
+              left: 0,
+              width: '100%',
               height: virtualItem.size,
             }}
           >
@@ -116,13 +122,14 @@ State updates per frame are a re-render storm. Drive frame-by-frame values throu
 // Bad — causes re-render on every frame
 const [position, setPosition] = useState(0);
 
-// Good — refs + direct DOM manipulation
+// Good — the value lives in a ref, and the frame loop writes the DOM directly
 const elementRef = useRef(null);
+const positionRef = useRef(0); // written by pointer handlers, never through setState
 
 useEffect(() => {
   let frame;
   function animate() {
-    elementRef.current.style.transform = `translateX(${position}px)`;
+    elementRef.current.style.transform = `translateX(${positionRef.current}px)`;
     frame = requestAnimationFrame(animate);
   }
   frame = requestAnimationFrame(animate);
@@ -130,17 +137,17 @@ useEffect(() => {
 }, []);
 ```
 
-Framer Motion: the transform string form is hardware accelerated, the shorthand is not:
+Motion: current versions hardware-accelerate both independent transforms and the `transform` string, so pick whichever reads better:
 
 ```jsx
-// Hardware accelerated (uses transform string)
-<motion.div animate={{ transform: "translateX(100px)" }} />
-
-// NOT hardware accelerated (more readable but slower)
+// Both hardware accelerated in current Motion
 <motion.div animate={{ x: 100 }} />
+<motion.div animate={{ transform: "translateX(100px)" }} />
 ```
 
-Also avoid animating CSS variables in deep component trees — every variable change triggers style recalculation for all descendants.
+Older `framer-motion` only accelerated the full `transform` string, so check the installed version and profile before relying on `x`/`y` under main-thread load.
+
+Animating a CSS variable is never hardware accelerated. Also avoid animating CSS variables in deep component trees — every variable change triggers style recalculation for all descendants.
 
 ### 6. Zero layout shift from dynamic content
 
@@ -148,7 +155,7 @@ Also avoid animating CSS variables in deep component trees — every variable ch
 - Reserve space for async content with skeletons.
 - Use `font-variant-numeric: tabular-nums` on numbers that change, so digits don't reflow.
 - Never change font weight on hover.
-- Preload fonts so text doesn't reflow when they land:
+- Preload the above-the-fold fonts so they arrive sooner. Preloading only shortens the fallback window; to stop the swap from reflowing text, match the fallback's metrics with `size-adjust` and `ascent-override` (`next/font` does this for you):
 
 ```jsx
 import { preload } from 'react-dom';
@@ -193,14 +200,13 @@ observer.observe(element);
 
 Blog posts, changelogs, docs — anything that doesn't change per request should never be fetched at request time:
 
-```jsx
-// Next.js example
-export async function getStaticProps() {
+```tsx
+// Next.js App Router — a Server Component, rendered at build time
+export const revalidate = 3600; // Revalidate hourly
+
+export default async function BlogPage() {
   const posts = await fetchPosts();
-  return {
-    props: { posts },
-    revalidate: 3600, // Revalidate hourly
-  };
+  return <PostList posts={posts} />;
 }
 ```
 
@@ -228,11 +234,11 @@ function setTheme(theme) {
 
 ## Review Checklist
 
-- [ ] No `transition: all` or bare Tailwind `transition` anywhere
-- [ ] Animations touch only `transform`, `opacity`, `filter`, `clip-path`
+- [ ] No `transition: all` or Tailwind `transition-all` anywhere
+- [ ] Animations touch only `transform`, `opacity`, `filter`, `clip-path` (plus short color, background, and shadow state transitions)
 - [ ] No blur filters above 20px on animating elements
 - [ ] `will-change` reserved for transform/opacity elements that showed first-frame stutter
-- [ ] Lists over ~50 items are virtualized
+- [ ] Lists that are unbounded or can exceed 200 rows are virtualized
 - [ ] No per-frame `useState`; frame updates go through refs
 - [ ] Images/videos have explicit dimensions; async content has skeletons
 - [ ] Changing numbers use `tabular-nums`; hover never changes font weight
@@ -243,10 +249,10 @@ function setTheme(theme) {
 
 ## Common Mistakes
 
-- **Tailwind's `transition` class everywhere** — it's `transition-property: all` in disguise; dark-mode toggles and layout changes animate by accident.
+- **Tailwind's `transition-all` class everywhere** — it's `transition-property: all`; dark-mode toggles and layout changes animate by accident.
 - **Animating `height` to expand panels** — triggers layout every frame; animate `transform: scaleY()` or use a clip, or measure and animate once.
 - **`will-change` as a lucky charm** — added to every card "for performance," costing layers and memory while fixing nothing.
 - **Rendering a 2,000-row table and wondering why scroll is choppy** — virtualize.
 - **`useState` driven drag/scroll handlers** — the whole tree re-renders at pointer speed.
-- **Fonts loaded without preload** — visible text reflow (FOUT) on every cold load.
+- **Webfonts with an unmatched fallback** — visible text reflow (FOUT) on every cold load. Preload shortens the window; fallback metric overrides remove the shift.
 - **Videos playing in background tabs and below the fold** — wasted CPU and battery; pause them.

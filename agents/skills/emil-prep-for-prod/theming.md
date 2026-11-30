@@ -39,7 +39,7 @@ Contrast was checked in the theme the app was designed in. The muted grey that p
 
 **Hunt for:** hardcoded color values inside components (`#6b7280`, `text-gray-500`, `text-black`, `bg-white`) that don't flip; muted / secondary / placeholder / disabled text tokens in the dark theme; colored badges and alerts (tinted background + same-hue text); text over images.
 
-The measurement and the repair are A9: find the real pair, then move the foreground's lightness. Here the job is to check every pair *twice*. Fast triage on a dark surface (L ≤ 0.25): foregrounds want L at or over 0.75.
+The measurement and the repair are A9: find the real pair, then move the foreground's lightness. Here the job is to check every pair *twice*. Fast triage on a dark surface (L ≤ 0.25): neutral body text wants L at or over 0.85; brand-colored labels clear about 6:1 around L 0.66–0.72.
 
 ## G4. Hardcoded colors don't flip — SHOULD FIX
 

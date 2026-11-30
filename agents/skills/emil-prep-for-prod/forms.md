@@ -38,7 +38,10 @@ Textareas submit on Cmd+Enter (Mac) / Ctrl+Enter (Windows), since Enter inserts 
 
 ```jsx
 <textarea onKeyDown={(e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") handleSubmit(e);
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+    e.preventDefault();
+    e.currentTarget.form?.requestSubmit();
+  }
 }} />
 ```
 
@@ -84,7 +87,7 @@ The right `type` gets you the right mobile keyboard, browser validation, and aut
 <input type="tel"      autocomplete="tel" />
 ```
 
-Turn the noise **off** where it doesn't help: `spellcheck="false"` and `autocomplete="off"` on usernames, slugs, search fields, API keys, and codes; `data-1p-ignore` / `data-lpignore="true"` on fields where a password-manager overlay doesn't belong (a search box, a project name).
+Turn the noise **off** where it doesn't help: `spellcheck="false"` and `autocomplete="off"` on slugs, search fields, and API keys — never on username, email, password, or one-time-code fields, which get `autocomplete="username"`, `"current-password"`, `"one-time-code"`; `data-1p-ignore` / `data-lpignore="true"` on fields where a password-manager overlay doesn't belong (a search box, a project name).
 
 ## D7. Destructive actions confirm — SHOULD FIX, BLOCKER when irreversible with no undo
 
@@ -101,7 +104,7 @@ A button with no pressed state feels unresponsive, and on touch (where hover doe
 **Hunt for:** the shared `Button` component with `:hover` but no `:active`.
 
 ```css
-.button { transition: transform 100ms ease-out; }
+.button { transition: transform 150ms ease-out; }
 .button:active { transform: scale(0.97); }
 ```
 

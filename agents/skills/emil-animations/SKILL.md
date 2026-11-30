@@ -35,11 +35,11 @@ Animate when it adds information: spatial continuity (where did this come from?)
 2. **Element already on screen moving or resizing** (reordering, layout shift, slider) → `ease-in-out`. Natural accelerate-then-brake motion.
 3. **Hover / color / shadow change** → `ease` (or a soft ease-out), 150ms.
 4. **Constant-speed motion only** (marquee, spinner, progress-as-time) → `linear`.
-5. **`ease-in` alone → almost never.** The slow start delays feedback and feels sluggish. Its only legitimate use is as the exit half of a pairing (subtle exit with `ease-in` while enter uses `ease-out`).
+5. **`ease-in` alone → almost never.** The slow start delays feedback and feels sluggish. Its only legitimate use is as the exit half of a pairing: a subtle exit of 150ms or less with `ease-in` while the enter uses `ease-out`. Never on an entrance, hover, or press.
 
 Built-in CSS keywords are weak. Prefer custom curves — a good default for enters is `cubic-bezier(0.32, 0.72, 0, 1)`; the full weak-to-strong curve library is in [techniques.md](techniques.md).
 
-Use a **spring** instead of a curve when motion is gesture-driven or interruptible (drag-to-dismiss, sheets, anything that follows a finger). Springs preserve velocity when interrupted; CSS keyframes restart from zero. Default spring: `{ type: "spring", duration: 0.5, bounce: 0 }` — add bounce (0.1–0.3, never more) only for playful, physical interactions.
+Use a **spring** instead of a curve when motion is gesture-driven or interruptible (drag-to-dismiss, sheets, anything that follows a finger). Springs preserve velocity when interrupted; CSS keyframes restart from zero. Default spring: `{ type: "spring", visualDuration: 0.5, bounce: 0 }`. Use `visualDuration` here, not `duration`: a `duration` spring starts from rest and ignores the release velocity. Add bounce (0.1–0.3, never more) only for playful, physical interactions.
 
 ## Decision Framework 3: What duration?
 
@@ -52,14 +52,14 @@ Use a **spring** instead of a curve when motion is gesture-driven or interruptib
 
 Rules of thumb:
 
-- **UI animations stay under 300ms.** If it feels slow, it is slow — cut duration before anything else.
+- **Product UI tweens stay within 100–300ms.** Page-level transitions (300–400ms) are the one exception. Gesture springs are judged by how fast they settle, not by a ms cap. If it feels slow, it is slow — cut duration before anything else.
 - **Exits run ~20–30% faster than enters** (e.g. enter 250ms, exit 180ms). The user has already decided to leave; don't make them wait.
 - **Bigger elements and longer travel get more time**; a full-screen sheet needs more than a tooltip.
 - Perceived speed matters as much as real speed — a snappy 180ms dropdown makes the whole app feel faster.
 
 ## Core Principles
 
-1. **Animate only `transform` and `opacity`.** They run on the GPU and skip layout/paint. Never animate `width`, `height`, `margin`, `padding`, `top/left`, or box-shadow spread directly — animate `transform: scale/translate` and cross-fade instead. Keep `filter: blur()` under 20px (expensive, worst on Safari).
+1. **Animate only `transform` and `opacity`.** They run on the GPU and skip layout/paint. Never animate `width`, `height`, `margin`, `padding`, `top/left`, or box-shadow spread directly — animate `transform: scale/translate` and cross-fade instead. This rule is about movement and size: short color, background, and shadow transitions on hover or press are fine. Keep `filter: blur()` under 20px (expensive, worst on Safari).
 
 2. **Interactive state gets CSS transitions; one-shots get keyframes.** Transitions retarget smoothly when the user reverses mid-animation (open → close while still opening); keyframes restart and look broken. Reserve `@keyframes` for enter sequences and loaders that always run to completion.
 
@@ -78,26 +78,28 @@ Rules of thumb:
 
 5. **Paired elements share timing.** Modal + overlay, drawer + backdrop, tooltip + arrow — if they move as a unit, give them identical duration and easing. Mismatched timing reads as broken.
 
-6. **Press feedback: `scale(0.96)` on `:active`.** Use a CSS transition (150ms, ease-out) so releasing mid-press smoothly returns. Never go below `0.95` — it looks exaggerated. Not every button needs it; skip it on high-frequency controls.
+6. **Press feedback: `scale(0.97)` on `:active`.** Use a CSS transition (150ms, ease-out) so releasing mid-press smoothly returns. Never go below `0.95` — it looks exaggerated. Not every button needs it; skip it on high-frequency controls.
 
    ```css
    .pressable { transition: scale 150ms ease-out; }
-   .pressable:active { scale: 0.96; }
+   .pressable:active { scale: 0.97; }
    ```
 
-7. **Exits are quieter than enters.** The user's attention is already on the next thing. Fade out with a small directional nudge (`translateY(-12px)`, opacity 0, ~150ms ease-in) — not a dramatic full-height slide, and not an instant `display: none` that severs spatial context.
+7. **Exits are quieter than enters.** The user's attention is already on the next thing. Fade out with a small directional nudge (`translateY(-12px)`, opacity 0, ~150ms ease-out; `ease-in` is fine for an exit this short and subtle) — not a dramatic full-height slide, and not an instant `display: none` that severs spatial context.
 
 8. **Don't animate initial page load state.** Anything that's simply sitting in its resting position when the page appears has no reason to play an entrance — save the motion for state changes the user causes afterward. In Motion, set `initial={false}` on the `AnimatePresence` wrapper for toggles/tabs/icon swaps (but not on genuinely first-run entrances like a staggered hero, where it would skip the whole thing).
 
-9. **Respect `prefers-reduced-motion` — always.** Every animation you add gets a reduced-motion path. Disable all of it, including opacity fades; no exceptions:
+9. **Respect `prefers-reduced-motion` — always.** Every animation you add gets a reduced-motion path. Remove the movement (translate, scale, rotate, parallax, autoplaying loops) and keep opacity and color transitions at 200ms or less, so state changes still register. Never a blanket `* { animation: none }`, and never a base state of `opacity: 0` that only the animation clears:
 
    ```css
    @media (prefers-reduced-motion: reduce) {
-     .modal { animation: none; transition: none; }
+     /* swap the movement out by name, whatever drives it */
+     @keyframes fade-in { from { opacity: 0; } }
+     .modal { animation-name: fade-in; transition-property: opacity; }
    }
    ```
 
-   In Motion, gate `initial`/`animate` values with `useReducedMotion()`.
+   In Motion, wrap the app in `<MotionConfig reducedMotion="user">` (it drops transform and layout animations and keeps opacity and color), or gate the movement values with `useReducedMotion()`.
 
 10. **Gate hover animations to real hover devices.** Touch devices fire hover on tap. Wrap hover motion in `@media (hover: hover) and (pointer: fine)` (Tailwind v4's `hover:` does this automatically).
 
@@ -123,4 +125,4 @@ Rules of thumb:
 
 ## Review checklist
 
-When reviewing existing animation code, check in order: (1) should this animate at all (frequency)? (2) transform/opacity only? (3) easing matches the enter/move/hover rule? (4) duration under 300ms with faster exit? (5) interruptible? (6) origin-aware? (7) reduced-motion path exists? Report findings as a Before/After markdown table.
+When reviewing existing animation code, check in order: (1) should this animate at all (frequency)? (2) transform/opacity only? (3) easing matches the enter/move/hover rule? (4) duration within 300ms (400ms for page transitions) with faster exit? (5) interruptible? (6) origin-aware? (7) reduced-motion path exists? Report findings as a Before/After markdown table.

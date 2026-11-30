@@ -54,23 +54,53 @@ To make several hues feel like one system (the classic "brand + success + warnin
 
 Three different absolute chromas, one perceived intensity.
 
-## Dark mode by inversion
+## Dark mode
 
-Never hand-pick a second palette. Instead, keep one scale and swap which steps the semantic roles point at:
+Never hand-pick a second palette by eye. Keep the hue, and derive each dark-mode value from the role it plays and the surface it sits on.
+
+**Neutrals mirror.** Surfaces, ink, borders, and muted text swap with their mirror steps — 50 ↔ 950, 200 ↔ 800, 300 ↔ 700. Because oklch lightness is close to perceptually even, a pair separated by ΔL reads about as distinct after the flip; still check each text pair.
+
+```css
+:root              { --surface: var(--gray-50);  --ink: var(--gray-950); }
+[data-theme="dark"] { --surface: var(--gray-950); --ink: var(--gray-50); }
+```
+
+**Accents don't mirror.** Mapping brand text 600 → 300 and its tint 50 → 950 is the tempting shortcut, and it fails twice. The light end of a ramp is deliberately low in chroma so tints stay airy, so brand text pulled from there turns pastel. The dark end was tuned to be text in light mode, so as a tint background it sits barely lighter than the surface and reads as a dark stain. Re-pick each accent role on the same H instead:
+
+| Role | Dark-mode value | Why |
+| --- | --- | --- |
+| Brand text: links, active tabs, chip labels | The lowest L that clears the contrast target with a little margin (about 6:1), at the brand's own C, capped at ~95% of the ceiling at that L | Every step of L above what contrast needs costs chroma at hues with a low ceiling (blue and violet lose about 0.03 C per 0.05 L) and buys nothing |
+| Tint behind brand text (badge, selected row) | ~0.07 L above the surface, C around 0.09, or what the ceiling allows there (cyan and teal top out near 0.05) | It has to read as the hue, not as a dark blob. Its text can reuse the brand-text value if it still passes on the tint |
+| Fills: meters, progress, dots | L ~0.6, the brand's C, capped by the ceiling | Non-text marks only need 3:1 against the surface, so they can stay deep and vivid |
+| Solid button with a white label | The brand, with L moved until white clears 4.5:1 and the button separates from the surface. For most brands that's a nudge up of up to 0.05 L | The light-mode brand often sits under 3:1 against a dark surface, so the button sinks into it |
+
+Capping at the brand's C matters for roomy hues: magenta's ceiling at L 0.72 is about 0.29, and filling it turns the brand neon.
+
+Don't build dark-mode chip tints out of the brand at low opacity. Composited over a dark surface, 15% of a vivid indigo lands near C 0.05, a gray-violet, and its value shifts with whatever is behind it.
+
+Worked through for the berry brand above (step 600, `oklch(0.52 0.195 330)`) on a dark surface at L 0.215:
 
 ```css
 :root {
-  --surface: var(--berry-50);
-  --ink: var(--berry-950);
+  --brand-text: var(--berry-600);        /* 6.1:1 on white */
+  --brand-tint: var(--berry-50);
+  --brand-tint-text: var(--berry-700);
+  --brand-fill: var(--berry-600);
+  --brand-button: var(--berry-600);
 }
 
 [data-theme="dark"] {
-  --surface: var(--berry-950);
-  --ink: var(--berry-50);
+  --brand-text: oklch(0.72 0.195 330);      /* 6.4:1 on the surface */
+  --brand-tint: oklch(0.29 0.09 330);
+  --brand-tint-text: oklch(0.76 0.195 330); /* 6.3:1 on the tint */
+  --brand-fill: oklch(0.62 0.195 330);
+  --brand-button: oklch(0.57 0.195 330);    /* white on it 5.0:1; 3.5:1 against the surface */
 }
 ```
 
-The symmetry holds because oklch lightness is perceptually linear: a pair of steps separated by ΔL reads just as distinct after the flip as before it. Mid-scale steps (borders, muted text) swap with their mirror counterparts the same way — 200 ↔ 800, 300 ↔ 700.
+The mirror of `--brand-tint`, berry-950, is the same lightness as the surface: the badge disappears. On a blue or violet brand the text goes wrong too. Indigo's mirrored 300 sits near `oklch(0.78 0.09 277)`, 8.6:1 when 6:1 would do, and too pale to read as the brand.
+
+Brand-colored text on dark is also where APCA and WCAG 2 disagree most. APCA's Lc 60 lands around L 0.77, where blue and violet hues have only about 0.11 C left, so the brand goes pastel however carefully you pick it. Keep brand color to short labels (links, tabs, chips), hold those to WCAG AA with margin (about 6:1, roughly L 0.66–0.72 on a near-black surface), and set paragraphs in neutral ink, where APCA's body-text targets apply. This is a deliberate tradeoff, covered in [contrast.md](contrast.md).
 
 ## The case against HSL ramps
 

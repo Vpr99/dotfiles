@@ -66,11 +66,15 @@ button, a, input {
 }
 ```
 
-For custom components that implement their own pan/zoom gestures (canvases, sliders, drawing surfaces), disable native gestures entirely so they don't fight yours:
+For custom components that implement their own gestures, hand the browser back every axis you don't use, so they don't fight yours. The value names what the *browser* may still do:
 
 ```css
+.custom-slider {
+  touch-action: pan-y; /* the slider owns horizontal; the page still scrolls vertically over it */
+}
+
 .custom-canvas {
-  touch-action: none;
+  touch-action: none; /* a canvas or drawing surface owns every axis */
 }
 ```
 
@@ -79,7 +83,8 @@ For custom components that implement their own pan/zoom gestures (canvases, slid
 Without both attributes, iOS either refuses to autoplay or opens fullscreen:
 
 ```html
-<video autoplay muted playsinline loop>
+<!-- no autoplay attribute: start it from script after the reduced-motion check (§8 below) -->
+<video muted playsinline loop>
   <source src="video.mp4" type="video/mp4" />
 </video>
 ```
@@ -87,23 +92,23 @@ Without both attributes, iOS either refuses to autoplay or opens fullscreen:
 ### 5. Every icon-only button gets an `aria-label`
 
 ```html
-<button aria-label="Close dialog">
+<button type="button" aria-label="Close dialog">
   <CloseIcon />
 </button>
 
-<button aria-label="Search">
+<button type="button" aria-label="Search">
   <SearchIcon />
 </button>
 ```
 
-Same for illustrations built out of divs/CSS — give them a role and label:
+Illustrations built out of divs/CSS follow the same split as images. A decorative one is hidden from screen readers; one that carries meaning gets a role and a label that says what it shows:
 
 ```jsx
-<div
-  role="img"
-  aria-label="Abstract geometric pattern"
-  className="decorative-illustration"
-/>
+{/* Decorative: nothing to announce */}
+<div aria-hidden="true" className="decorative-illustration" />
+
+{/* Meaningful: announced like an image */}
+<div role="img" aria-label="Upload progress: 3 of 5 files" className="progress-illustration" />
 ```
 
 ### 6. Tab order only includes visible elements
@@ -120,14 +125,11 @@ Users must never tab into something they can't see. Hide inactive panels from th
 <div inert={!isVisible}>...</div>
 ```
 
-And keyboard focus must never land off-screen — scroll focused elements into view:
+And keyboard focus must never land off-screen or under sticky chrome. The browser already scrolls a focused element into view; reserve the space a sticky header covers so it lands clear of it:
 
-```jsx
-function handleFocus(e) {
-  e.target.scrollIntoView({
-    behavior: 'smooth',
-    block: 'nearest',
-  });
+```css
+html {
+  scroll-padding-top: 64px; /* the sticky header's height */
 }
 ```
 
@@ -140,46 +142,48 @@ When a modal or dialog opens, move focus into it (first interactive element, or 
 Every animation needs a reduced-motion path. For video, that means offering a play button instead of autoplaying:
 
 ```jsx
-const prefersReducedMotion = window.matchMedia(
-  '(prefers-reduced-motion: reduce)'
-).matches;
+const videoRef = useRef(null);
+const [showControls, setShowControls] = useState(false);
+
+// matchMedia only exists in the browser, so read it after mount, not during render
+useEffect(() => {
+  const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const sync = () => {
+    if (query.matches) {
+      videoRef.current?.pause();
+      setShowControls(true);
+    } else {
+      // Autoplay can still be refused (Low Power Mode, data saver): give them a way to start it
+      videoRef.current?.play().catch(() => setShowControls(true));
+    }
+  };
+  sync();
+  query.addEventListener('change', sync);
+  return () => query.removeEventListener('change', sync);
+}, []);
 
 <video
-  autoPlay={!prefersReducedMotion}
-  controls={prefersReducedMotion}
+  ref={videoRef}
+  controls={showControls}
   muted
-  playsinline
+  loop
+  playsInline
 />
 ```
 
 ### 9. Freeze time-limited actions when the tab is hidden
 
-A countdown that keeps running in a background tab punishes the user for switching away. Pause on `visibilitychange`:
-
-```js
-let timeoutId;
-let remainingTime;
-let startTime;
-
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    // Pause the timer
-    clearTimeout(timeoutId);
-    remainingTime -= Date.now() - startTime;
-  } else {
-    // Resume the timer
-    startTime = Date.now();
-    timeoutId = setTimeout(callback, remainingTime);
-  }
-});
-```
+A countdown that keeps running in a background tab punishes the user for switching away. Pause on `visibilitychange` and window `blur`, alongside hover, press, and focus. Those reasons overlap, so a plain pause/resume pair miscounts the remaining time; the reason-tracking timer is in `/emil-interaction-details` (hover-and-timers.md). A real deadline (session expiry, a reservation hold) never pauses; it recomputes what's left from its absolute end time when the tab comes back.
 
 ### 10. Show shortcuts for the user's OS
 
 Display `Cmd` on macOS, `Ctrl` elsewhere — and bind the matching key:
 
 ```js
-const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+// Browser only: read it in an effect, not during an SSR render.
+// navigator.platform is deprecated; userAgentData is Chromium-only, so fall back to the UA string.
+const platform = navigator.userAgentData?.platform ?? navigator.userAgent;
+const isMac = /mac|iphone|ipad/i.test(platform);
 const modKey = isMac ? 'Cmd' : 'Ctrl';
 
 // Display: "Save (Cmd+S)" on Mac, "Save (Ctrl+S)" on Windows
@@ -187,34 +191,9 @@ const modKey = isMac ? 'Cmd' : 'Ctrl';
 
 ## Tooltips & Menus
 
-**Delay before opening.** Tooltips need a delay so they don't fire on incidental mouse travel:
+**Delay the first, skip the rest.** The first tooltip waits 500ms so incidental mouse travel doesn't fire it; once one is open, neighbors open instantly with no animation until 300ms after the last one closes. The provider setup (Radix, Base UI, and the shadcn per-tooltip provider that breaks it) is in `/emil-interaction-details`.
 
-```css
-.tooltip {
-  transition-delay: 200ms;
-}
-```
-
-**Warm state for sequential tooltips.** Once one tooltip has opened, moving to a neighboring trigger should open its tooltip instantly — no delay, no entrance animation. Track a shared "warm" flag; clear it ~300ms after the last tooltip closes:
-
-```jsx
-const [isWarm, setIsWarm] = useState(false);
-
-// When any tooltip opens, set warm state
-// Clear warm state after 300ms of no tooltip being open
-```
-
-**Submenu safe area.** Users move the cursor diagonally from a parent item toward its submenu. Without a safe zone, that diagonal path exits the trigger and the submenu closes. Carve out a triangular safe area with `clip-path`:
-
-```css
-.submenu-trigger::after {
-  content: '';
-  position: absolute;
-  /* Creates a "safe zone" for cursor movement */
-  clip-path: polygon(0 0, 100% 0, 100% 100%);
-  /* Adjust based on submenu position */
-}
-```
+**Submenu safe area.** Users move the cursor diagonally from a parent item toward its submenu. Without a safe zone, that diagonal path crosses the next item and the submenu closes. Radix and Base UI menus handle this; a hand-built menu needs a safe triangle that tracks the pointer, which is in `/emil-interaction-details` (menus-and-popovers.md). A static `clip-path` triangle doesn't follow the pointer, so don't ship one.
 
 ## Feedback
 
@@ -226,11 +205,11 @@ Feedback components (errors, confirmations, status) must be visible directly on 
 - [ ] No functionality reachable only via hover
 - [ ] Every tap target ≥ 44px (visual size may be smaller; hit area may not)
 - [ ] `touch-action: manipulation` on buttons, links, inputs
-- [ ] `touch-action: none` on custom gesture surfaces
+- [ ] Custom gesture surfaces hand back the axes they don't own (`pan-y` on a horizontal slider; `none` only when every axis is theirs)
 - [ ] Autoplaying videos have `muted` and `playsinline`
-- [ ] Icon-only buttons have `aria-label`; code-built illustrations have `role="img"` + `aria-label`
+- [ ] Icon-only buttons have `aria-label`; decorative code-built illustrations have `aria-hidden="true"`, meaningful ones `role="img"` + `aria-label`
 - [ ] Tab order skips hidden content (`visibility: hidden` or `inert`)
-- [ ] Keyboard focus scrolls into view; modals move and restore focus
+- [ ] Focus lands clear of sticky chrome (`scroll-padding-top`); modals move and restore focus
 - [ ] Every animation and autoplaying video respects `prefers-reduced-motion`
 - [ ] Timers pause on `visibilitychange`
 - [ ] Shortcut hints show Cmd/Ctrl per OS
@@ -242,5 +221,5 @@ Feedback components (errors, confirmations, status) must be visible directly on 
 - **Videos that open fullscreen on iPhone** — missing `playsinline`.
 - **Tabbing into closed drawers and off-screen carousels** — hidden with `opacity: 0` or `transform` instead of `visibility: hidden`/`inert`, which keeps them focusable.
 - **Focus lost when a dialog closes** — focus falls back to `<body>`, forcing keyboard users to re-tab from the top.
-- **Tooltips with no delay** — flicker on across the page as the cursor passes; or with a delay on every tooltip in a row, making toolbars feel sluggish (use the warm state).
+- **Tooltips with no delay** — flicker on across the page as the cursor passes; or with a delay on every tooltip in a row, making toolbars feel sluggish (see Tooltips & Menus and `/emil-interaction-details`).
 - **Submenus that close mid-flight** — no diagonal safe area.

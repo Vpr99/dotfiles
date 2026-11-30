@@ -34,7 +34,7 @@ Clicking the label must focus the input:
 
 This gets you the right mobile keyboard, browser validation, and autofill behavior for free.
 
-### 3. Input font size ≥ 16px, always
+### 3. Input font size ≥ 16px on touch devices
 
 Inputs smaller than 16px cause iOS Safari to zoom in on focus. Set it globally:
 
@@ -44,7 +44,7 @@ input, textarea, select {
 }
 ```
 
-If the design calls for smaller text, keep the computed font-size at 16px on touch devices and scale visually some other way — never below 16px.
+If the design calls for smaller text, shrink it only where the primary pointer is fine: `text-base pointer-fine:text-sm` in Tailwind v4.1+, or a smaller default with the 16px restored under `@media (pointer: coarse)` in plain CSS. Never gate it on a width breakpoint (`md:text-sm`) — an iPad is wide and still zooms.
 
 ### 4. Visible focus states
 
@@ -56,7 +56,7 @@ input:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px
 
 ### 5. Kill noisy browser behaviors when they don't help
 
-Disable `spellcheck` and `autocomplete` most of the time for cleaner UX (usernames, search fields, codes, slugs — anything that isn't a real address/identity field). Keep autocomplete ON for email, name, address, and payment fields — there it genuinely helps. Disable 1Password's overlay on fields where it doesn't belong:
+Disable `spellcheck` and `autocomplete` where autofill genuinely doesn't apply (search fields, slugs, free-form labels). Never set `autocomplete="off"` on username, email, password, or one-time-code fields — give them the right token instead (`autocomplete="username"`, `"current-password"`, `"one-time-code"`), and keep it ON for name, address, and payment fields. Disable 1Password's overlay on fields where it doesn't belong:
 
 ```html
 <input type="text" spellcheck="false" autocomplete="off" />
@@ -83,14 +83,19 @@ Prefix/suffix icons and labels should be absolutely positioned on top of the inp
 .input-field { padding-left: 40px; }
 ```
 
-Clickable decorations (like a clear button) should refocus the input:
+Clickable decorations (like a clear button) should do their job and refocus the input:
 
 ```jsx
 <button
+  type="button"
+  aria-label="Clear search"
   className="input-icon-button"
-  onClick={() => inputRef.current?.focus()}
+  onClick={() => {
+    setQuery('');
+    inputRef.current?.focus();
+  }}
 >
-  <SearchIcon />
+  <XIcon aria-hidden />
 </button>
 ```
 
@@ -99,9 +104,14 @@ Clickable decorations (like a clear button) should refocus the input:
 Autofocus the first input when a modal opens (if the modal contains one). Do NOT autofocus on touch devices — it pops the keyboard open unexpectedly:
 
 ```jsx
-const isTouchDevice = 'ontouchstart' in window;
+const inputRef = useRef(null);
 
-<input autoFocus={!isTouchDevice} />
+// Effects only run in the browser, so this is safe under SSR
+useEffect(() => {
+  if (window.matchMedia('(pointer: fine)').matches) inputRef.current?.focus();
+}, []);
+
+<input ref={inputRef} />
 ```
 
 ### 8. Always wrap inputs in a `<form>` — Enter must submit
@@ -118,7 +128,8 @@ For textareas (where Enter inserts a newline), support `Cmd+Enter` (Mac) / `Ctrl
 ```jsx
 function handleKeyDown(e) {
   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-    handleSubmit();
+    e.preventDefault();
+    e.currentTarget.form?.requestSubmit();
   }
 }
 ```
@@ -129,27 +140,35 @@ Never put click handlers on elements that aren't buttons:
 
 ```html
 <!-- Good -->
-<button onClick={handleClick}>Click me</button>
+<button type="button" onClick={handleClick}>Click me</button>
 <!-- Bad -->
 <div onClick={handleClick}>Click me</div>
 <span onClick={handleClick}>Click me</span>
 ```
 
-Disable the button while submitting to prevent duplicate network requests, and say what's happening:
+Disable the button while submitting to prevent duplicate network requests, and say what's happening. Handle it in the form's `onSubmit` (so Enter goes through the same path), and reset in `finally` so a failed request doesn't leave the button stuck:
 
 ```jsx
 const [isSubmitting, setIsSubmitting] = useState(false);
 
-<button
-  disabled={isSubmitting}
-  onClick={async () => {
-    setIsSubmitting(true);
-    await submitForm();
+async function handleSubmit(e) {
+  e.preventDefault();
+  if (isSubmitting) return;
+  const data = new FormData(e.currentTarget);
+  setIsSubmitting(true);
+  try {
+    await submitForm(data);
+  } finally {
     setIsSubmitting(false);
-  }}
->
-  {isSubmitting ? 'Submitting...' : 'Submit'}
-</button>
+  }
+}
+
+<form onSubmit={handleSubmit}>
+  {/* fields */}
+  <button type="submit" disabled={isSubmitting}>
+    {isSubmitting ? 'Submitting…' : 'Submit'}
+  </button>
+</form>
 ```
 
 Make buttons feel pressable with a subtle scale on `:active`:
@@ -162,7 +181,7 @@ If a button's action has a keyboard shortcut, surface it as a tooltip:
 
 ```jsx
 <Tooltip content="Save (Cmd+S)">
-  <button onClick={save}>Save</button>
+  <button type="button" onClick={save}>Save</button>
 </Tooltip>
 ```
 
@@ -181,27 +200,23 @@ Colocate error messages with the field that caused them — not in a summary at 
 
 ### 11. No dead zones on checkboxes and controls
 
-The label, the control, AND the gap between them must all be clickable:
-
-```css
-.checkbox-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-
-/* Make the entire row clickable, not just the checkbox */
-.checkbox-wrapper label { cursor: pointer; flex: 1; }
-```
-
-Or wrap everything in one label:
+The label, the control, AND the gap between them must all be clickable. Wrap everything in one label, so the row itself is the hit area:
 
 ```html
 <label class="checkbox-row">
   <input type="checkbox" />
   <span>Remember me</span>
 </label>
+```
+
+```css
+/* The gap sits inside the label, so it's clickable too */
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
 ```
 
 ### 12. Destructive actions require confirmation
@@ -226,9 +241,9 @@ Use Base UI for accessible component primitives. If it doesn't fit the codebase,
 
 - [ ] Every input has a label that focuses it on click
 - [ ] Correct `type` attribute on every input
-- [ ] `font-size: 16px` minimum on inputs, textareas, selects
+- [ ] `font-size: 16px` minimum on inputs, textareas, selects wherever the pointer is coarse
 - [ ] Visible `:focus-visible` state on all controls
-- [ ] `spellcheck="false"` / `autocomplete="off"` where autofill is noise
+- [ ] `spellcheck="false"` / `autocomplete="off"` only where autofill genuinely doesn't apply; real tokens on username, email, password, and code fields
 - [ ] Icons/decorations absolutely positioned over the input, clicks refocus it
 - [ ] Autofocus in modals, suppressed on touch devices
 - [ ] Inputs wrapped in `<form>`; Enter submits; Cmd/Ctrl+Enter submits textareas

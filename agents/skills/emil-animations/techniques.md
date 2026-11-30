@@ -39,10 +39,10 @@ Springs have no fixed duration — they simulate physics, which makes them feel 
 - Elements meant to feel physical/alive (Dynamic Island-style morphs)
 - Playful, organic interfaces
 
-**Configuration — prefer the duration + bounce API** (Apple's approach; far easier to reason about than mass/stiffness/damping):
+**Configuration — prefer the duration + bounce API** (Apple's approach; far easier to reason about than mass/stiffness/damping). For anything gesture-driven, use `visualDuration`: a `duration` spring starts from rest and ignores the release velocity. Fixed-time transitions can keep `duration`.
 
 ```js
-{ type: "spring", duration: 0.5, bounce: 0.2 }
+{ type: "spring", visualDuration: 0.5, bounce: 0.2 }
 // vs the physics API you rarely need:
 { type: "spring", mass: 1, stiffness: 100, damping: 10 }
 ```
@@ -68,7 +68,7 @@ Rule: anything the user can toggle gets a transition. Keyframes only for sequenc
 
 ## Performance
 
-**The golden rule: animate only `transform` and `opacity`.** They composite on the GPU and skip layout and paint entirely.
+**The golden rule: animate only `transform` and `opacity`.** They composite on the GPU and skip layout and paint entirely. (Short color, background, and shadow transitions on hover or press are the exception: they repaint on every frame of the transition but skip layout, so keep them short and on small elements.)
 
 Never animate:
 
@@ -81,12 +81,12 @@ Never animate:
 **React-specific:**
 
 - Never drive per-frame animation through React state — a re-render per frame drops frames. Animate outside the render cycle: refs + direct style writes, WAAPI, or a library's animation loop.
-- Motion: `animate={{ transform: "translateX(100px)" }}` (string transform) is hardware-accelerated; `animate={{ x: 100 }}` is more readable but runs on the JS thread. Prefer the accelerated form for elements that animate while the main thread is busy.
+- Motion: current versions hardware-accelerate both independent transforms (`x`, `y`, `scale`) and the `transform` string, so use whichever reads better. Animating a CSS variable is never accelerated. Older `framer-motion` only accelerated the full `transform` string: check the installed version and profile before relying on `x`/`y` while the main thread is busy.
 
 **CSS vs. JS engines:**
 
-- CSS transitions/animations run off the main thread — smoother under load. Use for simple, predetermined state changes.
-- JS engines (Motion, React Spring) run on `requestAnimationFrame` — required for dynamic values, springs, and gesture-driven motion.
+- CSS transitions/animations of `transform` and `opacity` (usually `filter` and `clip-path` too) run on the compositor, off the main thread — smoother under load. Other properties still tick on the main thread. Use CSS for simple, predetermined state changes.
+- JS-driven animation (values that follow a gesture, layout animations, React Spring, anything Motion computes per frame) ticks on `requestAnimationFrame` on the main thread — required for dynamic values, springs, and gesture-driven motion. Motion hands plain `transform`/`opacity` animations to WAAPI where it can (see above).
 - Pick the simplest tool that supports the interaction; don't pay for a JS animation loop to fade a tooltip.
 
 ## Reduced Motion
@@ -94,20 +94,23 @@ Never animate:
 Every animated element needs its own reduced-motion handling — this is part of shipping the animation, not a follow-up.
 
 ```css
-.modal { animation: fadeIn 200ms ease-out; }
+.modal { animation: modal-in 200ms ease-out; }
+@keyframes modal-in { from { opacity: 0; scale: 0.97; } }
+@keyframes fade-in { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .modal { animation: none; }   /* transition: none for transitions; no !important */
+  .modal { animation-name: fade-in; }   /* same timing, no movement; no !important */
 }
 ```
 
-- Disable **all** motion — no exceptions for opacity or color fades.
+- Remove the **movement**: translate, scale, rotate, parallax, autoplaying loops. Keep opacity and color transitions (200ms or less) so state changes still register. Never a blanket `* { animation: none }`.
+- Content must always end up visible: put the hidden state in the keyframe's `from`, not in a base `opacity: 0` that only the animation clears.
 - Replace autoplaying video with a play button.
-- Motion: `useReducedMotion()` and pass `initial={false}` / static values when it returns true.
+- Motion: `<MotionConfig reducedMotion="user">` drops transform and layout animations and keeps opacity and color. For a single element, gate the movement with `useReducedMotion()`:
 
 ```tsx
 const reduce = useReducedMotion();
-<motion.div initial={reduce ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} />
+<motion.div initial={{ opacity: 0, y: reduce ? 0 : 20 }} animate={{ opacity: 1, y: 0 }} />
 ```
 
 ## Debugging & Polish Fixes

@@ -60,7 +60,7 @@ Fix: the framework's image component with `sizes`, or `srcset` by hand; WebP or 
 
 ## B5. Only `transform` and `opacity` animate — BLOCKER on frequent interactions, SHOULD FIX otherwise
 
-Animating `width`, `height`, `margin`, `padding`, `top`, `left`, or `border-width` triggers layout + paint + composite on every frame. `box-shadow`, `border-radius`, and `color` skip layout but repaint every frame. `transform`, `opacity`, `filter`, and `clip-path` composite only.
+Animating `width`, `height`, `margin`, `padding`, `top`, `left`, or `border-width` triggers layout + paint + composite on every frame. `box-shadow`, `border-radius`, and `color` skip layout but repaint every frame: fine for a short hover or state change, a finding only when they run continuously or across large areas. `transform`, `opacity`, `filter`, and `clip-path` composite only.
 
 **Hunt for:** `transition:` and `@keyframes` declaring any of the properties above; `animate={{ height }}`, `animate={{ width }}`; sidebars that animate `width`; accordions that animate `height`.
 
@@ -112,13 +112,15 @@ ref.current.style.transform = `translateY(${nextY}px)`;
 
 ## B8. Motion under load runs off the main thread — SHOULD FIX
 
-Anything that animates while the page is busy (route transitions, tab switches during navigation, animations that fire alongside data loading or hydration) must not depend on `requestAnimationFrame`. Motion's `x` / `y` / `scale` shorthands run on the main thread and are not hardware-accelerated; the full `transform` string, CSS, or WAAPI is.
+Anything that animates while the page is busy (route transitions, tab switches during navigation, animations that fire alongside data loading or hydration) must not depend on `requestAnimationFrame`. Current Motion hardware-accelerates both its `x` / `y` / `scale` shorthands and the full `transform` string. Older `framer-motion` only accelerated the `transform` string, so check the installed version before flagging `x`. Layout animations (`layoutId`, `layout`) and animated CSS variables are never accelerated.
 
-**Hunt for:** `motion.div` with `layoutId` or `animate={{ x }}` on navigation elements (active tab indicators, page transitions); animations triggered in the same tick as a fetch or a route change.
+**Hunt for:** `motion.div` with `layoutId` on navigation elements (active tab indicators, page transitions); `animate={{ x }}` there when the project is on an old `framer-motion`; animations triggered in the same tick as a fetch or a route change.
 
 ```jsx
-<motion.div animate={{ x: 100 }} />                          // main thread, can jank
-<motion.div animate={{ transform: "translateX(100px)" }} />  // hardware accelerated
+// Current Motion: both hardware accelerated
+<motion.div animate={{ x: 100 }} />
+<motion.div animate={{ transform: "translateX(100px)" }} />
+// Old framer-motion: only the transform string is
 ```
 
 For predetermined motion during navigation, move it to a CSS transition or animation.
@@ -147,7 +149,7 @@ Browsers already promote `transform` / `opacity` animations to their own layer. 
 
 Rendering 2,000 rows renders 2,000 rows. Only what's visible should exist in the DOM. The dev database had forty rows; the first real customer imports ten thousand.
 
-**Hunt for:** `.map()` over data with no cap, no pagination, and no virtualizer, in tables, feeds, logs, comboboxes, and pickers.
+**Hunt for:** `.map()` over data that is unbounded or can exceed 200 rows, with no pagination and no virtualizer, in tables, feeds, logs, comboboxes, and pickers.
 
 Use the project's existing virtualizer (`@tanstack/react-virtual`, Virtuoso). Adding a virtualizer to a table is bigger than a one-line fix: apply it when the list is simple, otherwise put it on the human list with `emil-performance` named. Never churn an existing dependency without being asked.
 

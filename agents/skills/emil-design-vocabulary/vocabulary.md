@@ -33,7 +33,7 @@
 
 **Clamp** — A technique for fluid type sizing that sets a minimum, preferred, and maximum value. The size scales smoothly between breakpoints without needing separate declarations at each one.
 
-**Widow** — A single word left alone on the last line of a paragraph. text-wrap: balance can fix it automatically.
+**Widow** — A single word left alone on the last line of a paragraph. text-wrap: pretty fixes it on paragraphs; balance is for headings.
 
 **Orphan** — A single line of a paragraph stranded at the top of a new column or page. The CSS orphans property exists for this, though browser support is inconsistent. Often fixed manually.
 
@@ -162,9 +162,9 @@
 
 **Easing** — The rate at which an animation speeds up or slows down. Ease-out decelerates into place and feels natural. Ease-in starts slow and makes the interface feel like it's dragging.
 
-**Ease-out** — Starts fast, slows down. The default for most UI transitions. Use for things entering the screen.
+**Ease-out** — Starts fast, slows down. The default for most UI transitions. Use for things entering and leaving the screen.
 
-**Ease-in** — Starts slow, ends fast. Use for things leaving the screen. On entrances, it feels reluctant.
+**Ease-in** — Starts slow, ends fast. Only for a subtle exit of 150ms or less, paired with an ease-out enter. On entrances, hovers, and presses, it feels reluctant.
 
 **Stagger** — Animating list items one after another with a small delay between each. 40ms intervals create a sense of arrival. All at once feels like a flash.
 
@@ -318,7 +318,7 @@
 
 **Tooltip** — A small label on hover that explains an element. Cannot contain interactive content. If you need a link inside it, use a popover.
 
-**Toast** — A temporary notification that auto-dismisses. Duration should reflect reading time, not a flat 2 seconds regardless of length.
+**Toast** — A temporary notification that auto-dismisses. 4 seconds when it only informs, 6 when it carries an action like Undo, paused while hovered, focused, or the tab is hidden; never a flat 2 seconds.
 
 **Badge** — A small label attached to another element. Implies a count when numeric. When it carries a word like New or a status label, it behaves more like a tag and needs different treatment.
 

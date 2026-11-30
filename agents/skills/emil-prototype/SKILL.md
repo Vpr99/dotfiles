@@ -53,11 +53,10 @@ The brief decides which sibling skills you take into the run. Load them **now**,
 | Cards, modals, dropdowns, elevation, borders, glass, anything that stacks | `emil-surfaces` |
 | Motion — entrances, exits, gestures, drag, press and hover feedback | `emil-animations` |
 | Inputs, buttons, validation, signup, checkout, settings | `emil-forms-and-inputs` |
-| A hero, pricing table, landing page, blog, or changelog | `emil-marketing-pages` |
 | Long lists, heavy media, anything that could feel slow | `emil-performance` |
 | The API of the component being promoted (Phase 7 only) | `emil-component-design` |
 
-**Every run, no exceptions:** `emil-design-foundations` before building (hierarchy, spacing, restraint — it owns the calls that decide whether any of this reads as designed), then `emil-ui-polish` and `emil-touch-and-accessibility` before the user ever sees the picker.
+**Every run, no exceptions:** `emil-ui-polish` and `emil-touch-and-accessibility` before the user ever sees the picker.
 
 Invoke each skill by name; if one isn't installed, say so and proceed rather than inventing its rules. The loadout applies to *every* variant equally — the quiet variant gets the same type craft as the loud one, or the comparison is rigged.
 
@@ -107,6 +106,8 @@ Then present the set and **stop — the choice belongs to the user**:
 
 Close with where the picker is running (URL or file path) and the keys to flip.
 
+If the reply names parts of more than one variant ("Quiet, but with Editorial's headline"), it's a mix, not a riff: load [MIX.md](MIX.md) and run the matrix instead of asking for a description.
+
 **Completion criterion:** every variant is reachable from the picker and behaves correctly, no console errors, and the table names each variant's cost honestly.
 
 ### Phase 7 — Promote and write the decision
@@ -116,7 +117,7 @@ When the user picks, write the decision down first — it's the only artifact th
 ```md
 Dropdown entrance — decided from /proto/dropdown
 - Direction: scale + fade, not slide
-- scale from 0.96, opacity 0 → 1
+- scale from 0.95, opacity 0 → 1
 - 180ms enter, 140ms exit, cubic-bezier(0.32, 0.72, 0, 1)
 - Rejected: slide-down felt heavy at 200ms and jittery below it
 ```
@@ -131,6 +132,7 @@ The rejected options are the part everyone skips and the part that saves the mos
 | `<description> x5` | Same, with that many variants (capped at 5) |
 | `tune <variant>` | Keep one variant, put its numbers on the control panel from [CONTROLS.md](CONTROLS.md) |
 | `riff <variant>` | New round: keep the harness, generate a fresh set diverging around that variant's direction |
+| `mix <variant>` | Keep that variant as the base and pick parts of the others onto it with the matrix from [MIX.md](MIX.md) |
 | `keep <variant>` | Write the decision, promote that variant, delete the prototype surface |
 | `keep <variant>, leave the picker` | Promote, but keep the prototype surface around |
 

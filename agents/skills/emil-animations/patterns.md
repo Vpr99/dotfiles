@@ -36,7 +36,7 @@ Slides from its edge with a translate transition (interruptible — users close 
 .drawer[data-open] { transform: translateX(0); }
 ```
 
-If the drawer is draggable (mobile sheet), use a spring so release velocity carries into the animation: `{ type: "spring", duration: 0.5, bounce: 0 }`. For drag-to-dismiss, trigger dismissal when velocity (`swipeAmount / timeTaken`) exceeds ~0.10, not only on distance thresholds.
+If the drawer is draggable (mobile sheet), use a spring so release velocity carries into the animation: `{ type: "spring", visualDuration: 0.5, bounce: 0 }` (a `duration` spring starts from rest and ignores that velocity). For drag-to-dismiss, close past 25% of the sheet's height **or** on a fast flick: 0.4 px/ms measured as a gesture average (`swipeAmount / timeTaken`, as Vaul does), or 500 px/s measured at release (Motion's `info.velocity`). Never mix the two units; see `/emil-interaction-details` for the full drag rules.
 
 ## Popover / Dropdown Menu
 
@@ -69,7 +69,7 @@ Fast and subtle: fade + `scale(0.97)`, ~125ms ease-out, origin-aware. The critic
 .tooltip[data-instant] { transition-duration: 0ms; }
 ```
 
-Radix UI and Base UI support this via the `data-instant` attribute.
+Base UI marks it with `[data-instant]`; Radix with `[data-state="instant-open"]`. Both only skip the delay between tooltips that share one provider: see `/emil-interaction-details`.
 
 ## Toast
 
@@ -77,11 +77,11 @@ Enters with translate + fade from its screen edge (bottom edge → `translateY(1
 
 ## Entrances: Split, Then Stagger
 
-For page/section entrances, never move one monolithic wrapper. Carve the content into meaningful pieces — heading, supporting copy, call to action — and offset each by roughly 100ms. The softest layered enter pairs a fade with a short upward travel (`translateY(8px)` → 0) while a light `blur(2px)` melts away. Hero headlines can go finer-grained: per-word offsets of ~80ms.
+For page/section entrances, never move one monolithic wrapper. Carve the content into meaningful pieces — heading, supporting copy, call to action — and offset each by roughly 100ms (a hero of up to four blocks). The softest layered enter pairs a fade with a short upward travel (`translateY(8px)` → 0) while a light `blur(2px)` melts away. Lists and per-word hero headlines go finer-grained: 30–50ms per item, with the whole sequence done within 400ms.
 
 ```tsx
 // Motion
-const list = { show: { transition: { staggerChildren: 0.09 } } };
+const list = { show: { transition: { staggerChildren: 0.1 } } };
 const piece = {
   hide: { opacity: 0, filter: "blur(2px)", y: 8 },
   show: { opacity: 1, filter: "blur(0px)", y: 0 },
@@ -95,16 +95,21 @@ const piece = {
 ```
 
 ```css
-/* CSS-only — set --n per child (0, 1, 2…) in markup */
+/* CSS-only — set --n per child (0, 1, 2…) in markup.
+   The hidden state lives in the keyframe's `from` (held during the delay by
+   `backwards`), so the content is visible if the animation never runs. */
 .entrance > * {
-  opacity: 0;
-  translate: 0 8px;
-  filter: blur(2px);
-  animation: rise-in 350ms ease-out forwards;
-  animation-delay: calc(var(--n, 0) * 90ms);
+  animation: rise-in 350ms ease-out backwards;
+  animation-delay: calc(var(--n, 0) * 100ms);
 }
 @keyframes rise-in {
-  to { opacity: 1; translate: 0 0; filter: none; }
+  from { opacity: 0; translate: 0 8px; filter: blur(2px); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entrance > * { animation: fade-in 200ms ease-out backwards; }
 }
 ```
 
@@ -151,10 +156,10 @@ Good candidates: actions revealed on hover, state toggles, icons inside contextu
 
 ## Press Feedback (Scale on Press)
 
-`scale(0.96)` on `:active`, animated with a ~150ms ease-out CSS transition so a release mid-press glides back instead of snapping. Going under `0.95` starts to look cartoonish.
+`scale(0.97)` on `:active`, animated with a ~150ms ease-out CSS transition so a release mid-press glides back instead of snapping. Going under `0.95` starts to look cartoonish.
 
 ```tsx
-<button className="active:scale-[0.96] transition-[scale] duration-150 ease-out">
+<button type="button" className="active:scale-[0.97] transition-[scale] duration-150 ease-out">
 ```
 
 Not every button needs it — dense or high-frequency UI can skip it. Bake an opt-out into your Button component, e.g. a `still` prop:
@@ -163,10 +168,10 @@ Not every button needs it — dense or high-frequency UI can skip it. Bake an op
 function Button({ still = false, className, ...rest }) {
   const classes = cn(
     "transition-[scale] duration-150 ease-out",
-    !still && "active:not-disabled:scale-[0.96]",
+    !still && "active:not-disabled:scale-[0.97]",
     className,
   );
-  return <button className={classes} {...rest} />;
+  return <button type="button" className={classes} {...rest} />;
 }
 ```
 

@@ -162,15 +162,15 @@ Any stateful component should work both ways — internal state by default, exte
 // Uncontrolled
 <Input defaultValue="hello" />
 
-// Controlled
-<Input value={value} onChange={setValue} />
+// Controlled — onChange receives the event, not the value
+<Input value={value} onChange={(e) => setValue(e.target.value)} />
 ```
 
 Full dual-mode implementation in [implementation.md](implementation.md).
 
 ### 6. Play nice with the DOM
 
-- **Forward refs** on every component that wraps a DOM element — otherwise focus management, tooltips, and popover positioning break for composers.
+- **Pass `ref` through** on every component that wraps a DOM element (a plain prop in React 19+; `forwardRef` only for React ≤18) — otherwise focus management, tooltips, and popover positioning break for composers.
 - **Spread remaining props** (`{...props}`) so `aria-*`, `data-testid`, and other HTML attributes pass through.
 - **Pick defaults that work for 80% of usages** — e.g. `variant = "primary"`, `size = "md"`, and `type = "button"` (not `"submit"` — the safer default).
 
@@ -227,5 +227,5 @@ For optional sections that take arbitrary JSX, use slot props (`header={<h2>Titl
 - [ ] Variants + size + `className` escape hatch; no style-prop explosion
 - [ ] Prop names match HTML conventions and are consistent across components
 - [ ] Stateful components support both `value`/`onChange` and `defaultValue`
-- [ ] Refs forwarded, remaining props spread, `type="button"` default
+- [ ] Refs passed through, remaining props spread, `type="button"` default
 - [ ] Styling implemented in the project's existing styling system

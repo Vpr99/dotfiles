@@ -53,7 +53,7 @@ Use `…` not `...`, `'` not `'`, `"` `"` not straight quotes. Add `text-wrap: b
 ### 6. Interaction states that stay put
 
 - **Hover:** transition only the properties that change (`transition-property: color, background-color, box-shadow`), around `150ms ease-out`. Never `transition: all`. Hover must not change layout (see #2).
-- **Press:** `scale(0.96)` on active for tactile feedback. Always `0.96` — never below `0.95`, which feels exaggerated. Tailwind: `active:scale-[0.96] transition-transform`.
+- **Press:** `scale(0.97)` on active for tactile feedback, `150ms ease-out`. Always `0.97` — never below `0.95`, which feels exaggerated. Skip it on high-frequency controls. Tailwind: `active:scale-[0.97] transition-transform duration-150 ease-out`.
 - **Focus:** don't recolor the default focus outline to anything other than grey, black, or white — custom colored outlines clash with the interface. Never remove it.
 - **Selection:** if you style `::selection` at all, keep it a subtle tint; don't make selected text unreadable or brand-colored for its own sake.
 - `will-change` only for `transform`, `opacity`, `filter`, only when you observe first-frame stutter — never `will-change: all`.
@@ -71,7 +71,7 @@ No arbitrary `z-index: 9999`. Define a scale and use only its steps:
 }
 ```
 
-Better: avoid z-index entirely where possible — `isolation: isolate` (or `position: relative`) creates a local stacking context so children can't leak above unrelated UI.
+Better: avoid z-index entirely where possible — `isolation: isolate` creates a local stacking context so children can't leak above unrelated UI. `position: relative` alone does not; it only creates one with a non-`auto` `z-index`.
 
 ### 8. Minimum hit areas
 
@@ -87,7 +87,7 @@ Mathematical centering often reads as off-center; nudge elements until they look
 
 ### 10. Native scrollbars on the page
 
-Never replace the page scrollbar. Customize scrollbars only inside small elements like code blocks — `8px` wide, `rgba(0,0,0,0.2)` thumb, `4px` radius.
+Never replace the page scrollbar. Customize scrollbars only inside small elements like code blocks — standard `scrollbar-width: thin` and `scrollbar-color` first, `::-webkit-scrollbar` as the fallback for browsers without `scrollbar-color`; `rgba(0,0,0,0.2)` thumb in light mode, `rgba(255,255,255,0.2)` in dark, where a black thumb vanishes.
 
 ### 11. Empty states teach
 
@@ -99,7 +99,11 @@ Anything purely visual gets `pointer-events: none` so it can't steal clicks from
 
 ### 13. No flash on refresh
 
-Interactive components must render their real state on first paint: persist state to `localStorage`/`sessionStorage`, hydrate correctly under SSR, and set initial state before render — never default-then-correct.
+Interactive components must render their real state on first paint — never default-then-correct. The server can't read `localStorage`, so pick by where the state renders:
+
+- **Server-rendered state** (sidebar collapsed, active tab, density): persist it in a cookie and read it on the server.
+- **Root theme**: a blocking inline script in `<head>` sets the class or attribute on `<html>` before paint.
+- **Anything else stored in `localStorage`/`sessionStorage`**: render that surface client-only (mount after hydration, in a placeholder sized like the real thing).
 
 ## Details
 
@@ -129,13 +133,27 @@ Grow a small control's touchable region with a pseudo-element that bleeds past i
 ### Scoped scrollbar styling
 
 ```css
-.code-block::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+:root { --scrollbar-thumb: rgba(0, 0, 0, 0.2); }
+/* In the project's dark theme (class or media query): */
+.dark { --scrollbar-thumb: rgba(255, 255, 255, 0.2); }
+
+@supports (scrollbar-color: auto) {
+  .code-block {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
 }
-.code-block::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 4px;
+
+/* Fallback where scrollbar-color is missing (Safari) */
+@supports not (scrollbar-color: auto) {
+  .code-block::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .code-block::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
 }
 ```
 
@@ -168,7 +186,7 @@ Grow a small control's touchable region with a pseudo-element that bleeds past i
 | Timer/price digits jiggling | `font-variant-numeric: tabular-nums` |
 | Content jumping as images/skeletons load | Hardcode dimensions or `aspect-ratio` |
 | `transition: all` | List exact properties |
-| `scale(0.9)` on press | `scale(0.96)` — below `0.95` feels exaggerated |
+| `scale(0.9)` on press | `scale(0.97)` — below `0.95` feels exaggerated |
 | Brand-colored focus outline | Grey, black, or white only |
 | `z-index: 9999` | Fixed scale, or `isolation: isolate` |
 | 20px icon button with 20px hit area | Pseudo-element to 44×44 (40×40 desktop) |
@@ -176,7 +194,7 @@ Grow a small control's touchable region with a pseudo-element that bleeds past i
 | Custom page scrollbar | Native on the page; customize only small scrollers |
 | Blank div for empty list | Headline + explanation + action, sized like the filled state |
 | Decorative layer blocking clicks | `pointer-events: none` |
-| State flashing on refresh | Persist + set initial state before render |
+| State flashing on refresh | Cookie read on the server, prepaint script for theme, or client-only surface |
 
 ## Review Checklist
 
@@ -185,7 +203,7 @@ Grow a small control's touchable region with a pseudo-element that bleeds past i
 - [ ] Dynamic numbers use `tabular-nums`
 - [ ] Skeletons, placeholders, and images have fixed dimensions
 - [ ] Proper typographic characters; `text-wrap: balance` on headings
-- [ ] Transitions list specific properties; press uses `scale(0.96)`
+- [ ] Transitions list specific properties; press uses `scale(0.97)`
 - [ ] Focus outlines neutral and intact; `will-change` rare and specific
 - [ ] Z-index from the scale, or stacking contexts via `isolation`
 - [ ] Hit areas ≥ 44×44 touch / 40×40 desktop, never overlapping

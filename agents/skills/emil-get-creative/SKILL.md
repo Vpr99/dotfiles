@@ -1,6 +1,6 @@
 ---
 name: emil-get-creative
-description: "Get unstuck on creative visual work. When the user is stuck, fishing for inspiration, or holding only a vibe — mood words, a feeling, \"something like…\" — instead of a spec, don't prompt for finished outputs. Walk the pipeline instead: research the visual language behind the vibe until it has names, compress the findings into rules, then build a parameterized generator — a canvas driven by a seeded config, a panel of knobs, click-to-regenerate, and a save button that writes the winning configuration to JSON. Use when the user invokes /get-creative, says \"I'm stuck\", \"I need inspiration\", \"I can't picture it yet\", describes a mood rather than an image, wants endless variations of one visual idea, or has rejected a round of prompted variants."
+description: "Get unstuck on creative visual work. When the user is stuck, fishing for inspiration, or holding only a vibe — mood words, a feeling, \"something like…\" — instead of a spec, don't prompt for finished outputs. Walk the pipeline instead: research the visual language behind the vibe until it has names, compress the findings into rules, then build a parameterized generator — a canvas driven by a seeded config, a panel of knobs, click-to-regenerate, and a save button that writes the winning configuration to JSON. Use when the user invokes /emil-get-creative, says \"I'm stuck\", \"I need inspiration\", \"I can't picture it yet\", describes a mood rather than an image, wants endless variations of one visual idea, or has rejected a round of prompted variants."
 disable-model-invocation: true
 ---
 
@@ -31,7 +31,7 @@ Can the user point at or precisely describe the exact output they want?
         a spec first; the research exists precisely because they can't
         answer those questions yet.
 
-**The two-round rule.** If you are mid-conversation and about to produce a *second* round of prompted variants of the same visual idea, stop and propose this pipeline instead. Two rejected rounds is the signal that the user is searching a space, not requesting an item — every further prompted round costs more than the tool would.
+**The two-round rule.** If you are mid-conversation and about to produce a *second* round of prompted variants of the same visual idea, stop and propose this pipeline instead. One rejected round is the signal that the user is searching a space, not requesting an item — every further prompted round costs more than the tool would.
 
 ## Phase 1 — Research the visual language
 

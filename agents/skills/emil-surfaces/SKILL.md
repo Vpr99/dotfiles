@@ -130,8 +130,7 @@ For the borders you keep, use density-aware hairlines so dividers stay crisp on 
 :root {
   --border-hairline: 1px;
 
-  @media only screen and (min-device-pixel-ratio: 2),
-    only screen and (min-resolution: 192dpi) {
+  @media (min-resolution: 2dppx) {
     --border-hairline: 0.5px;
   }
 }
@@ -202,10 +201,17 @@ Use a numbered color scale as CSS variables and flip the values per theme:
 In Tailwind projects, do not hand-write `dark:` color overrides per component. Point utilities at the variables and let the theme flip do the work:
 
 ```css
-/* Good — variables flip automatically */
+/* Good — semantic tokens over the scale, so the theme flip does the work */
+:root,
+[data-theme] {
+  /* declared on the theme selector too, so the alias resolves to that theme's scale */
+  --color-button-bg: var(--gray-12);
+  --color-button-text: var(--gray-1);
+}
+
 .button {
-  background: var(--gray-12);
-  color: var(--gray-1);
+  background: var(--color-button-bg);
+  color: var(--color-button-text);
 }
 
 /* Avoid — manual overrides everywhere */

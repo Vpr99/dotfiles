@@ -84,7 +84,7 @@ Install the skill, open a fresh session, and ask:
 
 - Three broad questions you know the answer to from the corpus. Pass: it leads with their position and cites the right slugs.
 - One specific piece by name. Pass: it finds it through the article index and pulls detail from the theme file.
-- One question the corpus doesn't cover. Pass: it says the person didn't write about this, instead of producing generic advice in their voice. This is the failure users can't detect themselves.
+- One question the corpus doesn't cover. Pass: it says the collected corpus doesn't cover this (not that the person never wrote about it, which the skill can't know), instead of producing generic advice in their voice. This is the failure users can't detect themselves.
 - One contested position. Pass: it presents the position as theirs, with their reasoning, unsoftened.
 
 Fix a failure by adding to a reference or the core list, never by adding hedges to SKILL.md. Re-run after every fix.

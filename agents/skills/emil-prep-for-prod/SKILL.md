@@ -15,11 +15,11 @@ It is the only skill here that crosses every other one, and it goes an inch deep
 | B. Performance | [performance.md](performance.md) | `emil-performance` |
 | C. Mobile | [mobile.md](mobile.md) | `emil-mobile-native` |
 | D. Forms | [forms.md](forms.md) | `emil-forms-and-inputs` |
-| E. Stability & states | [stability-and-states.md](stability-and-states.md) | `emil-ui-polish`, `emil-design-foundations` |
+| E. Stability & states | [stability-and-states.md](stability-and-states.md) | `emil-ui-polish` |
 | F. Motion | [motion.md](motion.md) | `emil-animations` |
 | G. Theming | [theming.md](theming.md) | `emil-surfaces`, `emil-color` |
-| H. Content & leftovers | [content-and-leftovers.md](content-and-leftovers.md) | `emil-typography`, `emil-unslop-code`, `emil-unslop-design` |
-| I. Marketing & SEO | [marketing.md](marketing.md) | `emil-marketing-pages` |
+| H. Content & leftovers | [content-and-leftovers.md](content-and-leftovers.md) | `emil-typography`, `emil-unslop-design` |
+| I. Marketing & SEO | [marketing.md](marketing.md) | — |
 
 Each lane file is a catalog of checks with what to hunt for, why it matters, and the exact fix. Load a lane file when you sweep that lane and when you write a fix from it. [baseline.md](baseline.md) holds the global meta tags and root CSS that resolve a dozen findings at once. Never approximate a value that appears in these files; copy it.
 
@@ -203,19 +203,19 @@ Cross-lane self-check before you write the verdict. Any of these open is a **Not
 | Text under 4.5:1 in either theme | Move the foreground's lightness away from the background's |
 | Movement with no `prefers-reduced-motion` handling | Swap movement for opacity under `reduce` |
 | `user-scalable=no` or `maximum-scale=1` | 16px inputs |
-| Input font size under 16px on touch | `font-size: 16px` (`text-base md:text-sm`) |
+| Input font size under 16px on touch | `font-size: 16px` wherever the pointer is coarse (`text-base pointer-fine:text-sm`, never `md:text-sm`) |
 | Submit button that stays enabled while submitting | `disabled={isSubmitting}` and a label that says what's happening |
 | Inputs outside a `<form>` | `<form onSubmit>` so Enter submits |
 | Destructive action with no confirmation | A confirmation dialog, not `window.confirm()` |
-| Ungated `:hover`, or an action reachable only on hover | `@media (hover: hover) and (pointer: fine)`; render the control always |
+| Ungated `:hover`, or an action reachable only on hover | `@media (hover: hover) and (pointer: fine)`; render the control always on coarse pointers, and reveal it on `:focus-within` for keyboards |
 | `100vh` for an app shell or bottom-pinned UI | `100dvh` |
 | `env(safe-area-inset-*)` without `viewport-fit=cover` | Add the meta tag or the value is `0` |
 | Image or video with no reserved dimensions | `width`/`height` attributes or `aspect-ratio` |
 | Fonts loaded without `preload`, or with unused weights | Preload the used `woff2` files, only the used weights |
 | Animating `width`/`height`/`margin`/`padding`/`top`/`left` | `transform` / `opacity` |
-| `transition: all`, or Tailwind's bare `transition` | Named properties |
+| `transition: all`, or Tailwind's `transition-all` | Named properties |
 | `setState` per frame in a scroll, drag, or rAF handler | A ref write or a motion value |
-| 1,000+ row list rendered directly | Virtualize |
+| An unbounded list, or one that can pass 200 rows, rendered directly | Virtualize |
 | A list that renders `null` when empty | Headline + one line + the action that creates the first item |
 | A failed request that renders nothing, or "Something went wrong" | What happened + a specific recovery action |
 | A wait over 400ms with no indicator | A skeleton that holds the loaded shape |

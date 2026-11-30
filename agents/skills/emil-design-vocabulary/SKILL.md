@@ -70,8 +70,8 @@ touches one of them, name the distinction proactively:
   can.
 - **Opacity vs Visibility** — opacity zero still occupies space and receives
   pointer events; visibility hidden keeps the space but removes interaction.
-- **Ease-in vs Ease-out** — ease-out for things *entering* the screen; ease-in
-  for things *leaving*.
+- **Ease-in vs Ease-out** — ease-out for things *entering* and *leaving* the
+  screen; ease-in only for a subtle exit of 150ms or less.
 - **Modal vs Sheet vs Drawer** — overlay that interrupts vs panel sliding from a
   side edge vs panel pulling up from the bottom.
 - **Voice vs Tone** — voice is the constant personality; tone shifts with the

@@ -68,13 +68,15 @@ an unlisted variant is a bug, not an option.
 4. **A decision flowchart when a choice has three or more options** — a tree gets walked the same way every run, a paragraph gets interpreted:
 
 ```md
-Is it the single most important action on the screen?
- ├── Yes → variant="primary"
+Is it destructive, or hard to undo?
+ ├── Yes → variant="danger"
  └── No
-      ├── Is it destructive, or hard to undo?
-      │    └── Yes → variant="danger"
+      ├── Is it the single most important action on the screen?
+      │    └── Yes → variant="primary"
       └── Default → variant="secondary"
 ```
+
+Put the safety question first: a tree that asks "most important?" first sends the main "Delete project" button to `primary`.
 
 For token docs, the load-bearing rule is which layer is allowed: components use semantic tokens (`--bg-surface`), never primitives (`--gray-100`) and never raw values. Then a flowchart per role — "what background do I use", "what text color do I use" — built from the semantic tokens found in step 1.
 

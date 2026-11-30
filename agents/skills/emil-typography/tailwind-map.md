@@ -49,7 +49,7 @@ Every CSS declaration this skill mentions, translated into Tailwind (v4) so fixe
 | Allow long tokens to split | `overflow-wrap: break-word` | `break-words` |
 | Dictionary hyphenation | `hyphens: auto` | `hyphens-auto` |
 | One-line ellipsis | `text-overflow: ellipsis` (plus hidden overflow, nowrap) | `truncate` |
-| N-line clamp | `line-clamp: 3` | `line-clamp-3` |
+| N-line clamp | `-webkit-line-clamp: 3` (plus `display: -webkit-box`, `-webkit-box-orient: vertical`, hidden overflow) | `line-clamp-3` |
 | Render-time casing | `text-transform: uppercase` | `uppercase` / `capitalize` |
 
 ## Links and decoration
@@ -58,10 +58,10 @@ Every CSS declaration this skill mentions, translated into Tailwind (v4) so fixe
 | --- | --- | --- |
 | Underline on | `text-decoration-line: underline` | `underline` |
 | Underline tint | `text-decoration-color: …` | `decoration-*` |
-| Underline weight | `text-decoration-thickness: …` | `decoration-1` / `decoration-2` |
+| Underline weight | `text-decoration-thickness: 0.09em` | `decoration-[0.09em]` (or `decoration-1` / `decoration-2`) |
 | Weight from the font's metrics | `text-decoration-thickness: from-font` | `decoration-from-font` |
 | Position from the font's metrics | `text-underline-position: from-font` | `[text-underline-position:from-font]` |
-| Distance below baseline | `text-underline-offset: …` | `underline-offset-*` |
+| Distance below baseline | `text-underline-offset: 0.2em` | `underline-offset-[0.2em]` |
 | Dotted/dashed/wavy line | `text-decoration-style: …` | `decoration-dotted` / `decoration-wavy` |
 | Break line around descenders | `text-decoration-skip-ink: auto` | `[text-decoration-skip-ink:auto]` |
 

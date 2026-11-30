@@ -4,14 +4,15 @@ The cross-dimensional rule catalog for reviews. Each section names the building 
 
 A finding is a place where the code violates one of these. Rank by the priority order in SKILL.md: broken interaction and accessibility failures first, polish last.
 
-## Interaction correctness
+## Interaction correctness · see `emil-interaction-details`
 
 - Every action a user can take with the mouse must also work with the keyboard. Tab reaches it, Enter/Space activates it, Escape dismisses overlays, arrow keys move within menus and lists.
 - Focus is never trapped except intentionally (modals), and never lost — after closing an overlay, focus returns to the trigger.
 - Nothing important lives behind hover alone. Hover is an enhancement; touch and keyboard users never see it.
 - Disabled controls look disabled and are actually unfocusable-or-explained, not just visually greyed while still firing.
+- Tooltip delays, drag thresholds, release velocity, and toast timers use the values in `emil-interaction-details`.
 
-## Accessibility floor · see `emil-touch-and-accessibility`, `emil-color`
+## Accessibility floor · see `emil-touch-and-accessibility`, `emil-color`, `emil-mobile-native`
 
 - Tap targets are ≥ 44×44px, or have an expanded hit area via padding or a pseudo-element.
 - Every icon-only button has an accessible name (`aria-label` or visually-hidden text).
@@ -19,7 +20,7 @@ A finding is a place where the code violates one of these. Rank by the priority 
 - `prefers-reduced-motion` is honored: keep opacity/color, drop movement; disable decorative-only motion entirely.
 - Hover-driven motion is gated behind `@media (hover: hover) and (pointer: fine)`.
 - Text contrast passes its threshold — 4.5:1 for body, 3:1 for large text (WCAG), or the equivalent APCA level. Check both themes.
-- Inputs are ≥ 16px font size so iOS Safari doesn't zoom on focus.
+- Inputs are ≥ 16px font size where the primary pointer is coarse, so iOS Safari doesn't zoom on focus (`text-base pointer-fine:text-sm`, never a width breakpoint like `md:text-sm`).
 
 ## Layout stability · see `emil-ui-polish`
 
@@ -32,13 +33,13 @@ A finding is a place where the code violates one of these. Rank by the priority 
 
 - Every animation answers "why does this move?" — feedback, spatial continuity, state change, or preventing a jarring jump. "Looks cool" on a frequently-seen element is a block.
 - Frequency-appropriate: keyboard-initiated and 100+/day actions get no animation; occasional gets standard; rare/first-run can have delight.
-- Easing: entering/exiting → `ease-out` or a strong custom curve; on-screen moves → `ease-in-out`; hover/color → `ease`; `linear` only for constant motion. `ease-in` on UI is a block. Built-in curves are usually too weak — expect custom cubic-beziers.
-- Duration under 300ms for UI unless justified by size, distance, or a very steep curve. Exits are shorter than entries. Duration and easing move together.
-- Origin-correct: popovers/dropdowns/tooltips scale from their trigger via `transform-origin`, not center. Never animate from `scale(0)` — start at `scale(0.9–0.97)` + opacity. Press is `scale(0.97)`; hover scale is 1–2%.
-- Animate `transform` and `opacity` only. Layout properties off the GPU are a performance finding.
+- Easing: entering/exiting → `ease-out` or a strong custom curve; on-screen moves → `ease-in-out`; hover/color → `ease`; `linear` only for constant motion. `ease-in` on an entrance, hover, or press is a block; it's allowed only on a subtle exit of 150ms or less paired with an `ease-out` enter. Built-in curves are usually too weak — expect custom cubic-beziers.
+- Product tweens run 100–300ms; page transitions (300–400ms) are the named exception. Gesture springs are judged by how fast they settle, not by a ms cap. Exits are shorter than entries. Duration and easing move together.
+- Origin-correct: popovers/dropdowns/tooltips scale from their trigger via `transform-origin`, not center. Never animate from `scale(0)` — start at `scale(0.95)` (`0.97` for small elements) + opacity. Press is `scale(0.97)`; hover scale is 1–2%.
+- Movement and size animate through `transform` and `opacity` only; short color, background, and shadow transitions on hover or press are fine. Animated layout properties are a performance finding.
 - Rapidly-triggered or gesture motion (toasts, toggles, drawers, drags) is interruptible — transitions or springs that retarget, not `@keyframes` restarting from zero.
 
-## Spacing & hierarchy · see `emil-design-foundations`
+## Spacing & hierarchy
 
 - Spacing follows a consistent scale, not arbitrary one-off values.
 - Edges align. Optical alignment beats mathematical when they disagree.
@@ -69,7 +70,7 @@ A finding is a place where the code violates one of these. Rank by the priority 
 
 ## Performance · see `emil-performance`
 
-- Lists that can grow large are virtualized.
+- Lists that are unbounded or can exceed 200 rows are virtualized.
 - Images are sized and lazy-loaded below the fold; nothing decodes a huge asset to show a thumbnail.
 - No render storms — animation runs off refs/motion values, not state updates per frame; no CSS variable on a shared parent driving many children.
 - Nothing expensive blocks first paint.

@@ -46,7 +46,7 @@ export const metadata: Metadata = {
 };
 ```
 
-`viewport-fit=cover` is what makes `env(safe-area-inset-*)` non-zero. `interactive-widget=resizes-content` makes the software keyboard shrink the layout viewport on Android Chrome, so `100dvh` and bottom-pinned inputs react the way they do on iOS. Neither `maximum-scale` nor `user-scalable` appears, ever.
+`viewport-fit=cover` is what makes `env(safe-area-inset-*)` non-zero. `interactive-widget=resizes-content` makes Android Chrome resize the layout viewport when the software keyboard opens, so `100dvh` shrinks and bottom-pinned inputs stay above it. iOS Safari ignores it and never resizes the layout viewport, only the visual one, so a bottom composer still needs `visualViewport` handling and an iPhone check (C14). Neither `maximum-scale` nor `user-scalable` appears, ever.
 
 ## Root CSS
 

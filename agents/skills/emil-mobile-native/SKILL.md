@@ -44,7 +44,7 @@ Start here. Match what the user is seeing, then read the matching section for th
 | Taps miss small buttons | 44px hit area through a pseudo-element | 6 |
 | Pull-to-refresh hijacks scroll | `overscroll-behavior: none` on `html, body` | 7 |
 | Content stops at the notch | `viewport-fit=cover` + `env(safe-area-inset-*)` | 8 |
-| Keyboard covers the input or the CTA | `interactive-widget=resizes-content` + `dvh` | 9 |
+| Keyboard covers the input or the CTA | `interactive-widget=resizes-content` + `dvh` (Android); `visualViewport` (iOS) | 9 |
 | Keyboard opens by itself | No `autoFocus` on coarse pointers | 9 |
 | Long-press selects button text | `user-select: none` on controls only | 10 |
 | Carousel scrolls vertically | `touch-action: pan-y` on the gesture surface | 11 |
@@ -70,7 +70,7 @@ Touch has no hover, so browsers fake one: the first tap on an element applies `:
 
 Both conditions matter. `(hover: hover)` means the primary input can hover. `(pointer: fine)` means it's precise, like a mouse, which rules out styluses and the odd Android device that claims hover support. In Tailwind v4 the `hover:` variant already compiles to `@media (hover: hover)`; in v3 set `future.hoverOnlyWhenSupported`.
 
-Touch users still need press feedback. Give it to them through `:active` (section 5), which works on every input type. And nothing may be reachable through hover alone: a row action that only appears on hover doesn't exist on a phone. Render it always at lower emphasis, or reveal it on `:focus-within` too.
+Touch users still need press feedback. Give it to them through `:active` (section 5), which works on every input type. And nothing may be reachable through hover alone: a row action that only appears on hover doesn't exist on a phone. Hide it only inside the `(hover: hover) and (pointer: fine)` query, so on a coarse pointer it's always rendered (at lower emphasis if needed). Revealing it on `:focus-within` as well is keyboard access, a separate requirement; it doesn't help a finger.
 
 ### 2. Gray/blue flash on tap
 
@@ -108,15 +108,17 @@ input, textarea, select {
 }
 ```
 
-If the design calls for smaller text in inputs on desktop, scale it up only where it matters:
+If the design calls for smaller text in inputs on desktop, make the small size the default and restore 16px wherever the primary pointer is coarse:
 
 ```css
+input, textarea, select { font-size: 14px; }
+
 @media (pointer: coarse) {
   input, textarea, select { font-size: 16px; }
 }
 ```
 
-In Tailwind: `text-base md:text-sm`. `text-sm` alone on an input is the bug.
+In Tailwind v4.1+: `text-base pointer-fine:text-sm`. `text-sm` alone on an input is the bug, and so is a width breakpoint like `md:text-sm`: an iPad is wide and still zooms.
 
 While you're in the inputs, set the keyboard: `inputmode="numeric"` for codes, `inputmode="decimal"` for amounts, `type="email"` and `type="tel"` for their fields, `autocapitalize="none"` and `autocorrect="off"` on usernames and codes, `autocomplete="one-time-code"` on verification inputs so iOS offers the SMS code, `enterkeyhint="send"` / `"search"` / `"done"` so the return key says what it does. The rest of form behavior lives in `emil-forms-and-inputs`.
 
@@ -144,7 +146,7 @@ button, a, input, [role="button"], .tappable {
 }
 ```
 
-The *feedback* fires on press; the *action* still fires on `click`, so the user can cancel by sliding their finger off. Keep press feedback at 100–160ms and `ease-out`, never below `scale(0.95)`. If the codebase already has easing tokens (see `emil-animations`), use them. Don't fork a new curve.
+The *feedback* fires on press; the *action* still fires on `click`, so the user can cancel by sliding their finger off. One exception: rows inside a scrolling list wait ~100ms before showing pressed, so a thumb scrolling the list doesn't light up every row it crosses (the pattern is in `/emil-interaction-details`, presses-and-keys.md). Keep press feedback at 100–160ms and `ease-out`, never below `scale(0.95)`. If the codebase already has easing tokens (see `emil-animations`), use them. Don't fork a new curve.
 
 ### 6. Taps miss small buttons
 
@@ -221,7 +223,7 @@ The software keyboard takes roughly half the screen, and the two platforms disag
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 ```
 
-`interactive-widget=resizes-content` makes the keyboard shrink the layout viewport on Android Chrome, so `100dvh` and bottom-pinned inputs react the way they do on iOS. With that in place a chat composer at the bottom of a `100dvh` flex column stays above the keyboard with no JavaScript.
+`interactive-widget=resizes-content` makes Android Chrome resize the layout viewport when the keyboard opens, so `100dvh` shrinks and a chat composer at the bottom of a `100dvh` flex column stays above the keyboard with no JavaScript. iOS Safari ignores it: it never resizes the layout viewport, only the visual one, so on an iPhone a bottom-pinned composer still sits behind the keyboard. Listen to `window.visualViewport`'s `resize` and `scroll` events and lift the composer by `innerHeight - visualViewport.height - visualViewport.offsetTop`, then check it on a real iPhone.
 
 A fixed bottom CTA also covers the last field of a form. Pad the scroll container by the CTA's height plus the safe area, so the final input can scroll clear of it:
 
@@ -234,10 +236,14 @@ A fixed bottom CTA also covers the last field of a form. Pad the scroll containe
 And never open the keyboard for the user. `autoFocus` on a touch device pops the keyboard the moment the screen appears and shoves the layout up before they've read it. Autofocus the first input in a modal on desktop only:
 
 ```jsx
-const isCoarse =
-  typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+const inputRef = useRef(null);
 
-<input autoFocus={!isCoarse} />
+// Effects only run in the browser, so the server and client renders agree
+useEffect(() => {
+  if (!window.matchMedia("(pointer: coarse)").matches) inputRef.current?.focus();
+}, []);
+
+<input ref={inputRef} />
 ```
 
 ### 10. Long-press selects button text
@@ -259,18 +265,18 @@ Never put `user-select: none` on `body`. Users copy addresses, error messages, a
 A horizontal swipe on a carousel is ambiguous to the browser. It doesn't know whether you're scrolling the page or the track, so it guesses, and the guess is often the page jittering up while the carousel moves. Tell it which axes the element owns:
 
 ```css
-.carousel {
-  touch-action: pan-y; /* the carousel handles horizontal; the browser keeps vertical */
-}
-.drag-surface {
-  touch-action: none;  /* a custom gesture (a drag-to-dismiss sheet, a slider) owns every axis */
+.carousel, .slider {
+  touch-action: pan-y; /* they handle horizontal; the browser keeps vertical */
 }
 .vertical-sheet-handle {
   touch-action: pan-x; /* the sheet handles vertical drags; horizontal stays with the browser */
 }
+.drag-surface {
+  touch-action: none;  /* a canvas, map, or free 2D drag owns every axis */
+}
 ```
 
-The values name what the *browser* may still do. `pan-y` on a horizontal carousel means "browser, you keep vertical panning; I'm handling horizontal". `none` means the element handles everything. Use it only on elements that really do, or the user won't be able to scroll past them.
+The values name what the *browser* may still do. `pan-y` on a horizontal carousel means "browser, you keep vertical panning; I'm handling horizontal". `none` means the element handles everything. Use it only on elements that really own both axes, or the user won't be able to scroll past them; a one-axis gesture gets the other axis's `pan-*`.
 
 If the carousel is native scroll rather than a JS gesture, prefer `scroll-snap-type: x mandatory` on the track and `scroll-snap-align: start` on slides. The browser's own physics beat a hand-rolled spring, and `touch-action` becomes unnecessary. Gesture-driven motion that you do hand-roll (drag-to-dismiss, sheets) uses springs so it keeps the finger's velocity; see `emil-animations`.
 
@@ -279,12 +285,13 @@ If the carousel is native scroll rather than a JS gesture, prefer `scroll-snap-t
 Without `muted`, iOS refuses to autoplay. Without `playsinline`, it hijacks the screen with the fullscreen player the moment the video starts.
 
 ```html
-<video autoplay muted playsinline loop>
+<!-- no autoplay attribute: start it from script after the reduced-motion check (/emil-touch-and-accessibility §8) -->
+<video muted playsinline loop>
   <source src="video.mp4" type="video/mp4" />
 </video>
 ```
 
-Under `prefers-reduced-motion: reduce`, don't autoplay; show controls instead (`autoPlay={!prefersReducedMotion} controls={prefersReducedMotion}`). Pause it when it scrolls out of view. A looping video below the fold drains a phone battery for nothing; the IntersectionObserver pattern is in `emil-performance`.
+Under `prefers-reduced-motion: reduce`, don't autoplay; show controls instead. Leave the `autoPlay` attribute off and call `play()` in an effect after checking `matchMedia`, since the server can't know the preference (pattern in `/emil-touch-and-accessibility` §8). Pause it when it scrolls out of view. A looping video below the fold drains a phone battery for nothing; the IntersectionObserver pattern is in `emil-performance`.
 
 ### 13. Status bar color doesn't match
 
@@ -380,7 +387,7 @@ Self-check before you finish.
 | --- | --- |
 | `user-scalable=no` or `maximum-scale=1` | 16px inputs, which fix the cause |
 | Ungated `:hover` | `@media (hover: hover) and (pointer: fine)` |
-| An action reachable only through hover | Always rendered, or revealed on `:focus-within` too |
+| An action reachable only through hover | Always rendered on coarse pointers, and revealed on `:focus-within` for keyboards |
 | `100vh` / `h-screen` for an app shell or bottom-pinned UI | `100dvh` |
 | `100dvh` on a marketing hero | `100svh` (no layout shift on scroll) |
 | Press feedback on `click` only | `:active` / `pointerdown` |

@@ -18,9 +18,18 @@ function Dialog({ children }) {
   );
 }
 
-function DialogTrigger(props) {
+function DialogTrigger({ onClick, ...props }) {
   const { setOpen } = useContext(DialogContext);
-  return <button onClick={() => setOpen(true)} {...props} />;
+  return (
+    <button
+      type="button" // inside a <form>, the default "submit" would submit it
+      {...props}
+      onClick={(event) => {
+        onClick?.(event); // compose the consumer's handler, don't let a spread replace ours
+        if (!event.defaultPrevented) setOpen(true);
+      }}
+    />
+  );
 }
 ```
 
@@ -53,8 +62,8 @@ function Input({
 // Uncontrolled
 <Input defaultValue="hello" />
 
-// Controlled
-<Input value={value} onChange={setValue} />
+// Controlled — onChange receives the event, not the value
+<Input value={value} onChange={(e) => setValue(e.target.value)} />
 ```
 
 ## `asChild` with Radix Slot
@@ -64,19 +73,32 @@ import { Slot } from "@radix-ui/react-slot";
 
 function Button({ asChild, ...props }) {
   const Comp = asChild ? Slot : "button";
-  return <Comp {...props} />;
+  // a native button defaults to submit inside a form; the child keeps its own semantics
+  return <Comp {...(!asChild && { type: "button" })} {...props} />;
 }
 ```
 
 ## Forwarding refs
 
-Always forward refs on components that wrap DOM elements:
+Always pass refs through on components that wrap DOM elements. In React 19+, `ref` is a plain prop:
 
-```jsx
+```tsx
+function Button({ ref, children, ...props }: React.ComponentProps<"button">) {
+  return (
+    <button ref={ref} type="button" {...props}>
+      {children}
+    </button>
+  );
+}
+```
+
+`forwardRef` is only for React ≤18:
+
+```tsx
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ children, ...props }, ref) => {
     return (
-      <button ref={ref} {...props}>
+      <button ref={ref} type="button" {...props}>
         {children}
       </button>
     );
@@ -92,6 +114,7 @@ Allow arbitrary HTML attributes to pass through:
 function Button({ variant, size, className, ...props }) {
   return (
     <button
+      type="button"
       className={cn(buttonVariants({ variant, size }), className)}
       {...props}
     />
@@ -99,7 +122,7 @@ function Button({ variant, size, className, ...props }) {
 }
 
 // Now these work:
-<Button data-testid="submit" aria-label="Submit form">
+<Button type="submit" data-testid="submit">
   Submit
 </Button>
 ```

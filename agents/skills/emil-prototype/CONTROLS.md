@@ -7,7 +7,7 @@ The picker answers "which direction"; the panel answers "which value". Add it wh
 - **Every number the variant would shrug at.** If you found yourself typing `200ms` because it seemed about right, that's a slider.
 - **Ranges wide enough to be wrong.** A duration slider that stops at 300ms hides the fact that 400ms is too slow. Bracket the plausible answer on both sides.
 - **Easing as a curve, not a text field.** A bezier or spring editor if the tooling has one, otherwise a select of named curves from the `emil-animations` skill's library.
-- **A speed multiplier on anything that moves** — 1x, 0.5x, 0.25x. Most motion problems are invisible at full speed and obvious at a quarter of it. Implement it as a multiplier on the duration so the curve is the same shape, just stretched.
+- **A speed multiplier on anything that moves** — 1x, 0.5x, 0.25x. Most motion problems are invisible at full speed and obvious at a quarter of it. Implement it by dividing the duration by the speed (`duration / speed`: at 0.25x a 200ms tween runs 800ms), so the curve is the same shape, just stretched. Multiplying would make 0.25x four times faster.
 - **Nothing else.** A panel with twenty controls is a second interface to learn. If a value isn't in question, leave it in the code.
 
 [DialKit](https://github.com/joshpuckett/dialkit) is the fast path in a React project — sliders, selects, color pickers, bezier and spring editors, with no panel UI to build. Plain `<input type="range">` is fine everywhere else. Don't build a custom panel.
@@ -19,7 +19,7 @@ The picker answers "which direction"; the panel answers "which value". Add it wh
 ```jsx
 <div
   ref={root}
-  style={{ "--duration": `${duration * speed}ms`, "--ease": ease, "--blur": `${blur}px` }}
+  style={{ "--duration": `${duration / speed}ms`, "--ease": ease, "--blur": `${blur}px` }}
 >
 ```
 
@@ -34,7 +34,7 @@ root.style.setProperty('--duration', `${value}ms`);
 Show each control's current value next to it, and give the panel a button that copies the whole config:
 
 ```
-duration: 180ms · ease: cubic-bezier(0.32, 0.72, 0, 1) · scale: 0.96
+duration: 180ms · ease: cubic-bezier(0.32, 0.72, 0, 1) · scale: 0.97
 ```
 
 A slider on its own gives a feeling. The number is what survives the prototype getting deleted, and it's what Phase 7's decision block is written from.

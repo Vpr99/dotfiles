@@ -4,22 +4,13 @@ The last few percent — links, selection, carets, ornament — and the hard flo
 
 ## Underlines
 
-Left alone, the browser invents an underline: its distance and weight are guesses, and the guesses frequently collide with descenders or come out thread-thin. The cleanest correction defers to the type designer, whose font carries its own underline metrics:
-
-```css
-a {
-  text-decoration-thickness: from-font;
-  text-underline-position: from-font;
-}
-```
-
-Manual tuning is the alternative when the font's metrics don't suit the design. Size the parts in `em` so they scale with the text:
+Left alone, the browser invents an underline: its distance and weight are guesses, and the guesses frequently collide with descenders or come out thread-thin. Deferring to the font's metrics (`from-font`) fixes the position, but most fonts still draw a 1px hairline that looks weak beside body text. Set the line by hand instead, a little heavier than the font asks for, and size the parts in `em` so they scale with the text:
 
 ```css
 .prose a {
   text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
-  text-decoration-thickness: 0.08em;
-  text-underline-offset: 0.16em;
+  text-decoration-thickness: 0.09em; /* about 1.5px at body sizes */
+  text-underline-offset: 0.2em;
   text-decoration-skip-ink: auto;
   transition: text-decoration-color 150ms ease;
 }
@@ -29,7 +20,7 @@ Manual tuning is the alternative when the font's metrics don't suit the design. 
 }
 ```
 
-`text-decoration-skip-ink: auto` breaks the line around descending strokes instead of striking through them.
+A thicker line needs the larger offset, or it crowds the baseline. The muted color keeps a 1.5px line from shouting; the hover makes it solid. `text-decoration-skip-ink: auto` breaks the line around descending strokes instead of striking through them.
 
 The style needn't be a solid line. `text-decoration-style` offers dotted, dashed and wavy variants, and dotted has a settled meaning in interfaces — "there's more here": abbreviations, glossary terms, anything with a tooltip attached.
 
@@ -45,7 +36,7 @@ One hard constraint on animation: of a native underline's parts, only the color 
 
 - `::selection` restyles highlighted text — an easy, quiet brand touch. Whatever background/foreground pair you choose has to remain comfortably readable; a decorative selection nobody can read is worse than the default.
 - `user-select: none` belongs on button labels and control chrome, where a blue smear of selection reads as malfunction. Audit what select-all actually grabs on the page — it should collect content, not interface.
-- Products aiming to feel native (Electron apps, PWAs) usually invert the default: selection off globally, re-enabled only on genuinely copyable content.
+- Desktop app shells (Electron, Tauri) are the one place to invert the default: selection off globally, re-enabled only on genuinely copyable content. On the web, PWAs included, never put `user-select: none` on `body`.
 - `::target-text` styles the passage a text-fragment link (`#:~:text=`) jumps to.
 - The CSS Custom Highlight API paints arbitrary ranges — search hits, collaborative cursors — without wrapping them in elements.
 
@@ -56,11 +47,11 @@ One hard constraint on animation: of a native underline's parts, only the color 
 
 ## Mobile input zoom
 
-Mobile Safari treats sub-`16px` input text as unreadable-while-typing and responds by zooming the entire page when the field gains focus. The fix is to give inputs `16px` on small viewports and shrink them, if desired, only at wider breakpoints:
+Mobile Safari treats sub-`16px` input text as unreadable-while-typing and responds by zooming the entire page when the field gains focus. The fix is to give inputs `16px` and shrink them, if desired, only where the primary pointer is fine. A width breakpoint is the wrong gate: an iPad is wide and still zooms.
 
 ```tsx
-// 16px below the md breakpoint keeps Safari from zooming
-<input type="search" className="text-base md:text-sm" />
+// 16px unless the primary pointer is fine (Tailwind v4.1+); plain CSS: 16px under @media (pointer: coarse)
+<input type="search" className="text-base pointer-fine:text-sm" />
 ```
 
 The tempting shortcut — `maximum-scale=1` in the viewport meta — is a trap: Safari itself ignores the cap for pinch gestures, while Chrome on Android and others enforce it and thereby strip users of zoom, violating WCAG 1.4.4 (Resize Text). The responsive font size costs nothing and harms no one.
@@ -95,4 +86,4 @@ Everything above is negotiable styling; these are not. And remember that readers
 
 **Size floors.** Body text belongs at `16px` — that's the browser default, chosen because it's a good reading size, not an arbitrary tradition. Secondary UI text may step down: `14px` for controls and menus (with the mobile-input exception above), `13px` for captions and metadata, and below `12px` lies territory that needs an unusually good excuse.
 
-**Contrast floors (WCAG AA).** Regular-size text must hit `4.5:1` against its background. Large text — approximately `24px` and up, or bold from about `18.5px` — may relax to `3:1`, because bigger and heavier strokes stay legible with less contrast. Check both themes if the product has them; gray-on-gray failures love dark mode.
+**Contrast floors (WCAG AA).** Regular-size text must hit `4.5:1` against its background. Large text — `24px` and up, or bold from `18.66px` (14pt) — may relax to `3:1`, because bigger and heavier strokes stay legible with less contrast. Check both themes if the product has them; gray-on-gray failures love dark mode.

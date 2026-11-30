@@ -15,7 +15,7 @@ CSS now offers per-role control over how lines break:
 - `text-wrap: balance` — equalizes line lengths across the block. Made for headings; a two-line headline splitting 80/20 looks accidental, balanced it looks set.
 - `text-wrap: pretty` — spends a little layout budget to avoid ugly breaks, most visibly the single orphaned word on a final line. Right for standfirsts, card blurbs, empty-state copy.
 
-Together — balance on the heading, pretty on the supporting text — they cover the hero-section problem completely. Neither belongs on long-form paragraphs: browsers cap `balance` at a small line count and bail beyond it, and a fully evened-out paragraph trades away width that reading actually uses.
+Together — balance on the heading, pretty on the supporting text — they cover the hero-section problem completely. Body paragraphs get `pretty` at most and never `balance`: browsers cap `balance` at a small line count and bail beyond it, and a fully evened-out paragraph trades away width that reading actually uses.
 
 ## Overflow protection
 
@@ -33,7 +33,7 @@ Left-aligned (`text-align: start`) is the default for a reason: the ragged right
 ## Cutting text off
 
 - **One line:** the trio of `white-space: nowrap`, `overflow: hidden` and `text-overflow: ellipsis` (Tailwind wraps all three in `truncate`).
-- **Several lines:** `line-clamp` with the line count, ellipsis included.
+- **Several lines:** `display: -webkit-box`, `-webkit-box-orient: vertical`, `-webkit-line-clamp` with the line count, and `overflow: hidden`, ellipsis included (Tailwind's `line-clamp-N` emits exactly this). The unprefixed `line-clamp` property isn't dependable yet.
 
 Truncation deletes information from view. That's acceptable only when the reader has another route to the whole string — a tooltip, a `title` attribute, an expandable row, a detail page. A clipped ID with no way to read the rest is a data-loss bug wearing CSS.
 

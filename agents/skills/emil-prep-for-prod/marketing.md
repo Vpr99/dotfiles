@@ -1,6 +1,6 @@
 # Lane I — Marketing & SEO
 
-Runs only when the recon found marketing routes: a landing page, pricing, blog, docs, or changelog. These are the pages a stranger sees first, the pages that get shared, and the pages a crawler reads. They get one visit to make their case, so the failures here are different from product UI: the link preview with no image, the page that performs at the visitor instead of answering them, the blog that's fetched from the CMS on every request. Owning skill: `emil-marketing-pages`.
+Runs only when the recon found marketing routes: a landing page, pricing, blog, docs, or changelog. These are the pages a stranger sees first, the pages that get shared, and the pages a crawler reads. They get one visit to make their case, so the failures here are different from product UI: the link preview with no image, the page that performs at the visitor instead of answering them, the blog that's fetched from the CMS on every request.
 
 Static generation of content routes is B15. Fabricated proof is H2. Count each once.
 
@@ -65,11 +65,38 @@ Removing these changes the design, so it's an ask, not a silent fix. Two excepti
 
 A hero entrance that replays on every navigation back to the homepage is a tax. Gate it on `sessionStorage`, not `localStorage`, so it plays again on a new visit but not on every internal navigation.
 
-```jsx
-useEffect(() => {
-  if (sessionStorage.getItem("hasSeenIntro")) setSkipIntro(true);
-  else sessionStorage.setItem("hasSeenIntro", "true");
-}, []);
+Read the flag before paint, not in a `useEffect`: an effect runs after the first frame, so a returning visitor sees the intro start and then snap. A blocking inline script in `<head>` sets an attribute on `<html>`, and the entrance CSS is gated on it.
+
+```tsx
+// app/layout.tsx
+<html lang="en" suppressHydrationWarning>
+  <head>
+    <script
+      dangerouslySetInnerHTML={{
+        __html: `try{sessionStorage.getItem("hasSeenIntro")?document.documentElement.setAttribute("data-intro-seen",""):sessionStorage.setItem("hasSeenIntro","1")}catch(e){}`,
+      }}
+    />
+  </head>
+  <body>{children}</body>
+</html>
+```
+
+```css
+/* Plays only when the flag wasn't set before paint; the hero's base style is its visible end state */
+html:not([data-intro-seen]) .hero {
+  animation: hero-in 300ms var(--ease-out) both;
+}
+```
+
+```tsx
+// Once it has played, set the attribute so a client-side navigation back doesn't replay it
+// (in a "use client" component: an event handler can't live in a Server Component)
+<section
+  className="hero"
+  onAnimationEnd={(e) => {
+    if (e.target === e.currentTarget) document.documentElement.setAttribute("data-intro-seen", "");
+  }}
+>
 ```
 
 ## I7. Heroes don't shift or overflow — SHOULD FIX

@@ -187,9 +187,9 @@ The word "caused" appears nowhere in the data contract. Typed text is suppressed
 
 When the user wants motion reviewed, run this — the order is the point:
 
-1. **Build it with the `emil-animations` skill** so the first attempt already uses sensible easing and duration instead of defaults.
+1. **Leave existing motion as it ships.** Reviewing an animation that already exists starts from the current code, untouched — rebuild it first and there is no baseline to compare against. Only when the request is for a new animation, build it with the `emil-animations` skill first so the first attempt already uses sensible easing and duration instead of defaults.
 2. **Drop to 0.25× and watch.** Most "feels off" becomes nameable at quarter speed — the scale starts too small, the opacity finishes long before the movement does, the exit is as slow as the entrance when it should be quicker. Worth doing before writing a single note, and worth doing with no agent involved at all.
-3. **Record the interaction** (scoped, if the page is busy).
+3. **Record the interaction** (scoped, if the page is busy). This take is the baseline step 6 diffs against.
 4. **Scrub to the frame where it stops feeling right** and annotate that element in plain language.
 5. **Copy** — `interacted` at `moderate`. The agent now has the note, the element, the moment, and every property value at that moment; it does not have to reconstruct which element or which moment was meant.
 6. **Record the same interaction again and diff the two takes** to confirm the change did what was asked and nothing else.

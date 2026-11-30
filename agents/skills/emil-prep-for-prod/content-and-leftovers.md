@@ -1,6 +1,6 @@
 # Lane H — Content & Leftovers
 
-Two halves. **Content** is the text and type a visitor reads: whether it's real, whether it renders the way it was designed, whether it survives real data. **Leftovers** are what the build process left behind: debug output, dev tools, scaffolding routes, and the tells an agent leaves in a diff. Owning skills: `emil-typography` and `emil-design-foundations` for content, `emil-unslop-code` and `emil-unslop-design` for leftovers.
+Two halves. **Content** is the text and type a visitor reads: whether it's real, whether it renders the way it was designed, whether it survives real data. **Leftovers** are what the build process left behind: debug output, dev tools, scaffolding routes, and the tells an agent leaves in a diff. Owning skills: `emil-typography` for content, `emil-unslop-design` for leftovers.
 
 This lane finds more blockers per minute than any other, because nothing in it shows up as a bug. The app works. It just says "Lorem ipsum" on the pricing page and logs the session token to the console.
 
@@ -143,7 +143,7 @@ Commented-out code gets deleted; git remembers it. A `TODO` is triaged, not dele
 
 ### H14. Agent tells in the diff — POLISH
 
-Comments that narrate the code (`// Set the state to loading`), comments that talk to a reviewer (`// Updated per your feedback`), `try/catch` that logs and continues around code that can't fail, one-call wrapper functions, duplicate helpers, unused imports and exports. None of them break anything. All of them make the next bug harder to find. Run `/emil-unslop-code` on the diff after launch; during the ship check, remove only the ones you're already touching.
+Comments that narrate the code (`// Set the state to loading`), comments that talk to a reviewer (`// Updated per your feedback`), `try/catch` that logs and continues around code that can't fail, one-call wrapper functions, duplicate helpers, unused imports and exports. None of them break anything. All of them make the next bug harder to find. Clean them up after launch; during the ship check, remove only the ones you're already touching.
 
 ### H15. Generated-looking surfaces — POLISH
 

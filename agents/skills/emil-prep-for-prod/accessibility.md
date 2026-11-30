@@ -11,8 +11,8 @@ A `<button>` whose only child is an SVG is announced as "button" and nothing els
 **Hunt for:** `<button>` / `<a>` with an icon component and no text child; `aria-label="icon"`, `aria-label="button"`, `aria-label="close icon"`.
 
 ```html
-<button aria-label="Close dialog"><CloseIcon /></button>
-<button aria-label="Search"><SearchIcon /></button>
+<button type="button" aria-label="Close dialog"><CloseIcon /></button>
+<button type="button" aria-label="Search"><SearchIcon /></button>
 ```
 
 Decorative icons next to visible text get `aria-hidden="true"` so the label isn't read twice.
@@ -133,7 +133,7 @@ Tailwind: `motion-safe:` and `motion-reduce:` variants.
 Specific cases:
 
 - **Smooth scrolling** is opt-in under `no-preference`, not opt-out under `reduce`: `@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }`.
-- **Autoplaying video**: don't autoplay under `reduce`; show controls. `autoPlay={!prefersReducedMotion} controls={prefersReducedMotion}`.
+- **Autoplaying video**: don't autoplay under `reduce`; show controls. No `autoPlay` attribute (the server can't know the preference); call `play()` in an effect after the `matchMedia` check (`/emil-touch-and-accessibility` §8).
 - **Animated GIF/AVIF**: `<picture>` with a `media="(prefers-reduced-motion: no-preference)"` source and a static `<img>` fallback.
 - **Looping animation**: pause it on a representative frame, not frame 0: `animation-play-state: paused; animation-delay: -0.4s`.
 
@@ -143,7 +143,7 @@ Verify with DevTools → Rendering → *Emulate CSS media feature prefers-reduce
 
 ## A9. Contrast passes in both themes — BLOCKER for body text, SHOULD FIX otherwise
 
-Measure the real pair: the text color against the nearest opaque ancestor background, not against the page. Body text needs 4.5:1 (WCAG AA); text around 24px and larger, and UI components, need 3:1. Sanity-check with APCA where the two specs disagree: |Lc| ≥ 60 for body text, ≥ 45 for large text, ≥ 30 for borders, icons, and focus rings.
+Measure the real pair: the text color against the nearest opaque ancestor background, not against the page. Body text needs 4.5:1 (WCAG AA); text at 24px and larger (18.66px and larger in bold), and UI components, need 3:1. Sanity-check with APCA where the two specs disagree: |Lc| ≥ 75 for body text and 14–16px regular UI text (90 preferred), ≥ 60 for content text at 24px regular or 16px bold and up, ≥ 45 for large text, ≥ 30 for borders, icons, and focus rings (see `/emil-color`).
 
 **Hunt for:** the lightest grey text tokens on light backgrounds (`--gray-6`…`--gray-9` used for text, `text-gray-400`); placeholder text; text on tinted cards and brand-colored buttons; every one of those again in dark mode; `opacity` on `:disabled` (passes on one background, fails on another; use a specific muted token).
 
@@ -232,7 +232,7 @@ A control that only appears on hover is unreachable on touch and by keyboard. Fe
 
 **Hunt for:** `opacity: 0` → `:hover { opacity: 1 }` and `group-hover:opacity-100` on containers holding buttons; feedback shown only in a hover tooltip.
 
-Fix: always render the control (a lower-emphasis style is fine), or reveal it on `:focus-within` as well as hover.
+Fix: hide it only inside `@media (hover: hover) and (pointer: fine)`, so on a coarse pointer it's always rendered (a lower-emphasis style is fine), and reveal it on `:focus-within` as well as hover so keyboard users reach it. The two are separate: `:focus-within` does nothing for a finger.
 
 ## A16. Async changes are announced — SHOULD FIX
 
@@ -249,7 +249,7 @@ The live region must exist in the DOM *before* the message is put into it, or no
 
 ## A17. Time-limited actions pause when the tab is hidden — SHOULD FIX
 
-A toast countdown, an undo window, or a session timer that keeps running while the user is on another tab expires behind their back.
+A toast countdown or an undo window that keeps running while the user is on another tab expires behind their back. Real deadlines (session expiry, a reservation hold) never pause: recompute what's left from the deadline when the tab comes back.
 
 **Hunt for:** `setTimeout` driving user-visible countdowns with no `visibilitychange` listener; toasts that don't pause on hover or focus.
 
@@ -260,7 +260,7 @@ document.addEventListener("visibilitychange", () => {
 });
 ```
 
-Toast duration scales with content (~200–250 words per minute reading speed), not a flat 2s for every message.
+Toasts stay up 4000ms when informational and 6000ms with an action (Undo), paused while hovered, focused, or the tab is hidden; never a flat 2s. Hover, focus, and hidden overlap, so the timer tracks why it's paused; the pattern is in `/emil-interaction-details`.
 
 ## A18. Keyboard focus is never lost or off-screen — SHOULD FIX
 

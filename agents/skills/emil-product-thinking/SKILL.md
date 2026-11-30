@@ -17,7 +17,7 @@ The bottleneck was never building. It is knowing what to build, for whom, and wh
 - **Every question comes from one of the twenty principles below.** Ask in phase order: Reason to exist, then What to build, then How to test it, then How it wins. Inside a phase, ask the principle the idea looks weakest on. Skip a principle the pitch already answered concretely. Do not skip one because the user sounds confident.
 - **Push on the answer before moving on.** "Everyone" is not a user. "It's better" is not a reason to switch. "They said it was too expensive" is a story; ask for the literal words. A feature list in answer to a question about a person is a dodge; ask about the person again.
 - **A fatal answer stops the phase.** No named person with the problem, or no reason to switch that would survive great distribution, means nothing downstream matters yet. Say so plainly, and keep asking only about that gap until it is filled or the user decides to go find out.
-- **Length**: at least two questions per phase, at most fifteen questions total. Then write the verdict.
+- **Length**: at least two questions per phase, at most fifteen questions total, gap questions included. Then write the verdict. A fatal answer overrides the per-phase minimum: if the gap is still open when the user goes to find out or the fifteen run out, write the verdict then, with the later phases listed under "What the interview did not resolve".
 - Be blunt. No compliments on the idea, no softening. The user asked to be grilled.
 
 ## The verdict

@@ -33,7 +33,7 @@ Three decimals per channel is plenty of precision; trim trailing zeros and write
 
 **L answers "light or dark."** A surface with L above 0.6 reads as light and wants dark text on it; at or below 0.6, reach for light text. No luminance formula needed for the first pass.
 
-**Contrast lives in the L gap.** Chroma and hue barely move contrast; the distance in L between a foreground and the background it renders on is what counts. To repair a failing pair, move only L. Verify with APCA (|Lc| of 60 minimum for body text, 75 to be comfortable) or with WCAG 2 ratios (4.5:1 AA, 7:1 AAA) when compliance language is in play. Full guidance in [contrast.md](contrast.md).
+**Contrast lives in the L gap.** Chroma and hue barely move contrast; the distance in L between a foreground and the background it renders on is what counts. To repair a failing pair, move L and keep H; C stays too, unless the new L can't hold it, in which case clamp it to the ceiling. Verify with APCA (|Lc| 75 minimum for body and 14–16px UI text, 90 preferred; 60 for content text at 24px regular or 16px bold and up) or with WCAG 2 ratios (4.5:1 AA, 7:1 AAA) when compliance language is in play. One deliberate exception: brand-colored short labels on dark are held to WCAG with margin, not Lc 60. Full guidance in [contrast.md](contrast.md).
 
 **One hue per ramp.** Every step of a tonal scale keeps the identical H. If converting an old scale to oklch reveals more than about 10° of hue spread between its ends, the ramp drifts visibly — rebuild it. How in [building-scales.md](building-scales.md).
 
@@ -41,18 +41,18 @@ Three decimals per channel is plenty of precision; trim trailing zeros and write
 
 **Check the gamut before shipping high chroma.** Plenty of syntactically valid oklch values can't be shown on an sRGB screen. Clamp C (holding L and H) until the color fits, and serve P3-only chroma behind a `@media (color-gamut: p3)` gate on top of an sRGB base value. Patterns in [gamut-p3-tailwind.md](gamut-p3-tailwind.md).
 
-**Dark mode is a remap, not a repaint.** Flip which end of the scale feeds which role — the token that was near-white becomes near-black and so on. Because L steps are perceptually even, the inverted assignments stay balanced without per-color tweaking.
+**Dark mode keeps the hue, not the steps.** Neutrals mirror: the near-white surface token becomes near-black, 200 ↔ 800, and the even L steps keep everything balanced. Accents don't. Mirrored brand text lands on the light end's low chroma and turns pastel, and a mirrored tint is a dark slab barely off the surface. Re-pick each accent role for the dark surface on the same H: text at the lowest L that clears about 6:1, keeping the brand's chroma as far as the ceiling allows, tints about 0.07 L above the surface, the solid button nudged up so it doesn't sink. Table and worked example in [building-scales.md](building-scales.md).
 
 **Tailwind v4 speaks oklch natively.** Its stock palette is authored in oklch, so custom `@theme` scales should be too — no hex tokens. The `/50`-style opacity suffix composes with oklch out of the box.
 
 ## Numbers worth memorizing
 
 - Light-vs-dark surface cutoff: **L 0.6**
-- Against a very light ground (L ≥ 0.85), text needs **L ≤ 0.45**; against a very dark ground (L ≤ 0.25), text needs **L ≥ 0.75** — heuristics, confirm with a real check
+- Against a near-white ground (L ≥ 0.95), body text needs **L ≤ 0.45**; against a very dark ground (L ≤ 0.25), neutral body text wants **L ≥ 0.85** and brand-colored labels clear about 6:1 around **L 0.66–0.72** — heuristics, confirm with a real check
 - Visible hue drift across a ramp: spread **> 10°**
-- APCA body text: **|Lc| 60** minimum, **75** preferred; large text 45; non-text UI 30
-- WCAG 2 body text: **4.5:1** (AA) and **7:1** (AAA); large text 3:1 and 4.5:1
-- Contrast repairs touch **L only** — C and H stay
+- APCA (dark-on-light is positive Lc, light-on-dark negative; compare magnitudes): body and 14–16px UI text **|Lc| 75** minimum, **90** preferred; content text at 24px regular or 16px bold and up 60; large text 45; placeholder and non-text UI 30
+- WCAG 2 body text: **4.5:1** (AA) and **7:1** (AAA); large text (≥24px regular, ≥18.66px bold) 3:1 and 4.5:1
+- Contrast repairs move **L** — H stays, and C stays unless the gamut forces a clamp
 
 ## Failure modes to catch
 
@@ -61,7 +61,10 @@ Three decimals per channel is plenty of precision; trim trailing zeros and write
 - Low-contrast text "fixed" by pumping saturation → does nothing; widen the L gap instead.
 - One C value copied verbatim between hues ("all our 500s use 0.19") → uneven vividness; use per-hue percentages of the ceiling.
 - Chroma beyond the sRGB ceiling with no fallback → clips unpredictably; clamp, then layer P3 via media query.
-- A dark theme assembled from scratch-picked colors → derive it by inverting the light scale's L assignments.
+- A dark theme assembled from colors picked by eye → mirror the neutrals; derive each accent per role on the brand's H.
+- Dark-mode brand text or tint taken from the mirror step (600 → 300, 50 → 950) → pastel text, muddy chip; re-pick it by role.
+- Brand text on dark at 8–10:1 when 6:1 would do → it paid for contrast beyond the role's target with the brand's chroma; lower L, raise C.
+- Dark-mode chip tints made of the brand at low opacity → they lose most of their chroma and read gray; use a solid low-L value on the hue.
 - Hex values inside a Tailwind v4 `@theme` block → convert them.
 - `oklch(0.5, 0.1, 200, 0.5)` comma-style alpha → invalid; alpha goes after `/`.
 
@@ -72,6 +75,6 @@ When a task ends with modified colors, walk through them grouped by file: quote 
 ## Going deeper
 
 - [converting-colors.md](converting-colors.md) — mechanical hex/rgb/hsl → oklch migration, what to skip, whole-file passes
-- [building-scales.md](building-scales.md) — tonal ramps, step naming, multi-hue families, dark mode derivation, why HSL ramps fail
+- [building-scales.md](building-scales.md) — tonal ramps, step naming, multi-hue families, dark mode by role, why HSL ramps fail
 - [contrast.md](contrast.md) — APCA and WCAG 2 in practice, repairing pairs via L, quick heuristics
 - [gamut-p3-tailwind.md](gamut-p3-tailwind.md) — sRGB/P3 boundaries, clamping, progressive enhancement, Tailwind v4 theming

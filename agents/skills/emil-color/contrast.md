@@ -6,7 +6,7 @@ A contrast number only means something for a specific pairing: the text/icon/con
 
 ## The one-channel repair
 
-Legacy workflows fix contrast by fiddling with all of R, G, and B (or worse, HSL saturation) until a checker turns green. In oklch the problem is one-dimensional: perceived contrast tracks the lightness gap between the pair, while chroma and hue contribute almost nothing. So the repair is always the same move — push the foreground's L away from the background's L, leaving C and H alone so the color keeps its identity.
+Legacy workflows fix contrast by fiddling with all of R, G, and B (or worse, HSL saturation) until a checker turns green. In oklch the problem is one-dimensional: perceived contrast tracks the lightness gap between the pair, while chroma and hue contribute almost nothing. So the repair is always the same move — push the foreground's L away from the background's L, leaving H alone and C too, unless the new L can't hold it in gamut; then clamp C to the ceiling. The color keeps its identity.
 
 ```css
 /* fails: lavender text nearly as light as its lavender card */
@@ -23,30 +23,33 @@ Raising C to "make it pop" is the classic dead end — vividness is not contrast
 
 Prefer APCA (Accessible Perceptual Contrast Algorithm) for design decisions. It models perceived lightness difference — the same foundation oklch is built on — where WCAG 2's ratio formula misjudges many pairs in both directions.
 
-APCA reports Lc, a signed score: dark-on-light pairs come out negative, light-on-dark positive. Judge the magnitude, ignoring sign. Working minimums:
+APCA reports Lc, a signed score: dark-on-light pairs come out positive (black on white ≈ 106), light-on-dark negative (white on black ≈ −108). Judge the magnitude, ignoring sign. Working minimums, from APCA's published levels:
 
-- Body-size text: |Lc| ≥ 60, with 75+ as the comfortable target
-- Large or heavy text: |Lc| ≥ 45, with 60+ preferred
-- Non-text essentials (borders, icons, focus rings): |Lc| ≥ 30
+- Body text (paragraphs, columns) and 14–16px regular UI text: |Lc| ≥ 75, with 90 preferred
+- Other content text at 24px regular or 16px bold and up (labels, short lines): |Lc| ≥ 60
+- Large or heavy text (headlines, about 36px regular or 24px bold): |Lc| ≥ 45
+- Placeholder and disabled text, and solid non-text essentials (icons, focus rings, borders): |Lc| ≥ 30
 
 Treat these as floors rather than goals.
+
+One deliberate exception: brand-colored short labels on dark (links, tabs, chip text). Lc 60 forces them to about L 0.77, where blues and violets have so little chroma left that the brand goes pastel. Hold those labels to WCAG AA with margin instead: about 6:1, which lands around Lc 45–50. WCAG 2 flatters light-on-dark pairs, so treat 6:1 as their floor, never 4.5:1. Paragraphs and neutral text keep the APCA floors above.
 
 ## Measuring with WCAG 2
 
 When a contract, audit, or policy names WCAG 2.x, its luminance-ratio math is what you must satisfy, whatever APCA says:
 
 - Body text: at least 4.5:1 for level AA; 7:1 for AAA
-- Large text — 18px+, or bold at 14px+: 3:1 for AA; 4.5:1 for AAA
+- Large text — 24px+ regular, or 18.66px+ (14pt) bold: 3:1 for AA; 4.5:1 for AAA. Everything smaller is body text
 - UI components and meaningful graphics: 3:1
 
-Know its limitation: the formula is blunt, flagging some perfectly readable pairs while passing some murky ones. For compliance work, satisfy both systems; the union is rarely much stricter than APCA alone.
+Know its limitation: the formula is blunt, flagging some perfectly readable pairs while passing some murky ones. For compliance work, satisfy both systems (short brand labels on dark aside, per the exception above); the union is rarely much stricter than APCA alone.
 
 ## Heuristics for fast triage
 
 Estimating before computing:
 
 - **Is the surface light or dark?** L above 0.6 → treat as light, pair with dark content; otherwise pair with light content.
-- **Near-white surface (L ≥ 0.85):** foregrounds want L at or under 0.45.
-- **Near-black surface (L ≤ 0.25):** foregrounds want L at or over 0.75.
+- **Near-white surface (L ≥ 0.95):** body text wants L at or under 0.45.
+- **Near-black surface (L ≤ 0.25):** neutral body text wants L at or over 0.85. Brand-colored labels clear about 6:1 around L 0.66–0.72, and stopping there keeps their chroma (see dark mode in [building-scales.md](building-scales.md)).
 
 These get you within range in one guess. They don't replace running the actual APCA or WCAG calculation before shipping — borderline cases and mid-tone backgrounds (L between 0.3 and 0.6, where no foreground has much room) need real numbers.
