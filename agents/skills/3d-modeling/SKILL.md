@@ -18,11 +18,17 @@ Older parts in `~/Documents/OpenSCAD/desk/` show the house style.
 
 ```bash
 S=~/.agents/skills/3d-modeling/scripts
-$S/render.sh part.scad --stl            # part_front/back/below.png + part.stl + volume; exit 1 on any warning
+$S/render.sh part.scad                  # part_front/back/below.png + part.stl + volume; exit 1 on any warning
 $S/slice.sh part.stl --rotate-x 90      # part_PLA_MINI.gcode + time, grams, first-layer footprint
 ```
 
 Then Read every PNG. Never report a design you haven't looked at.
+
+**Every model you show Eric ships as an STL too**, next to its PNGs: parts, concepts, and whole
+mockups or assemblies. tongs has an STL viewer, and he wants to spin the model, not only see the
+three stills. `render.sh` writes the STL by default (`--no-stl` only for throwaway close-ups). For a
+mockup with layout variants, export one STL per variant with `-o` and `-D` (`-o layout-edge -D 'layout="edge"'`).
+Link each STL with a Markdown link to its absolute path in your reply, notes, and resolution.
 
 ## Workflow
 
@@ -32,7 +38,7 @@ Then Read every PNG. Never report a design you haven't looked at.
 2. **Rough concepts first.** Put 2–4 different approaches in one file behind `concept = "a"; // [a, b, c]`.
    Render each one, show the user, and recommend one. Don't refine anything until they pick.
 3. **Model for context.** Draw the mating parts as ghosts (`color("gray", 0.35)`) behind `show_ghosts = true`.
-   `render.sh --stl` forces `show_ghosts=false`.
+   The STL that `render.sh` writes forces `show_ghosts=false`.
 4. **Refine.** Delete the concepts that lost. Then add, in this order:
    - Retention (a seat pocket you lift out of, a detent).
    - Chamfers and fillets. Use the BOSL2 recipes in [REFERENCE.md](REFERENCE.md).

@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
-# Render an OpenSCAD file to one PNG per view, and optionally an STL.
-#   render.sh part.scad [-o NAME] [--stl] [-D 'var=value' ...]
+# Render an OpenSCAD file to one PNG per view plus an STL (Eric previews STLs in tongs).
+#   render.sh part.scad [-o NAME] [--no-stl] [-D 'var=value' ...]
 # Views come from VIEWS="name:rx,ry,rz ..." (OpenSCAD gimbal rotation). The defaults suit a
 # wall-mounted part with the wall on the XZ plane at y=0 and the part sticking out +Y.
 # PNGs use preview mode, so %/color(alpha) ghost parts show; the STL never includes them
 # if the file gates them behind show_ghosts.
 set -euo pipefail
 
-scad="${1:?usage: render.sh part.scad [-o NAME] [--stl] [-D var=value ...]}"; shift
-name="$(basename "$scad" .scad)"; stl=0; defs=()
+scad="${1:?usage: render.sh part.scad [-o NAME] [--no-stl] [-D var=value ...]}"; shift
+name="$(basename "$scad" .scad)"; stl=1; defs=()
 while [ $# -gt 0 ]; do
   case "$1" in
     -o) name="$2"; shift 2 ;;
-    --stl) stl=1; shift ;;
+    --stl) stl=1; shift ;;     # default; kept so old calls still work
+    --no-stl) stl=0; shift ;;
     -D) defs+=(-D "$2"); shift 2 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
