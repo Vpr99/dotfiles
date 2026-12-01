@@ -62,6 +62,10 @@ link "$DOTFILES/config/gh/config.yml" "$HOME/.config/gh/config.yml"
 # --- macotron (chrome-profiles plugin routes links to Chrome profiles) ---
 link "$DOTFILES/config/macotron/chrome-routes.json" "$HOME/.config/macotron/chrome-routes.json"
 
+# --- bin (personal scripts on PATH via ~/.local/bin) ---
+# op-agent: runs `op` as the agents-mac 1Password service account (token from Keychain).
+link "$DOTFILES/bin/op-agent" "$HOME/.local/bin/op-agent"
+
 # --- claude / agents ---
 # skills chain:  ~/.claude/skills -> ~/.agents/skills -> repo/agents/skills
 link "$DOTFILES/agents/skills"                  "$HOME/.agents/skills"

@@ -1,0 +1,3 @@
+#!/usr/bin/env fish
+set -l tok (security find-generic-password -s op-sa-agents -w); or exit 1
+exec env OP_SERVICE_ACCOUNT_TOKEN=$tok op $argv

@@ -1,40 +1,16 @@
 #!/usr/bin/env bash
-# OctoPrint CLI for the Prusa MINI+ at http://octoprint. The API key comes from 1Password
-# and is never printed or written to disk.
-#   octo.sh status | files [N] | info NAME | upload FILE [--select] | snapshot OUT.jpg
+# OctoPrint CLI for the Prusa MINI+ at http://octoprint. The API key comes from the 1Password
+# Agents vault via op-agent and is never printed or written to disk.
+#   octo.sh status | ports | diag [N] | connect [PORT] | files [N] | info NAME | upload FILE [--select] | snapshot OUT.jpg
 #   octo.sh print NAME --confirm | cancel --confirm | pause | resume
 set -euo pipefail
 set +x
 
 OCTO_URL="${OCTO_URL:-http://octoprint}"
-OP_REF="op://Private/octoprint/Agent API Key"
-OP_ACCOUNT="skram.1password.com"
-SOCK="${TMPDIR:-/tmp}/clawdbot-tmux-sockets/clawdbot-op.sock"
-SESSION="op-work"
+OP_REF="op://Agents/octoprint/credential"
 
-# The one-password skill runs every `op` call inside one persistent tmux session.
-# Outside tmux, re-run this script there and relay its output and exit code.
-if [ -z "${TMUX:-}" ]; then
-  args=("$@")
-  if [ "${1:-}" = upload ] && [ -n "${2:-}" ]; then
-    args[1]="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
-  fi
-  mkdir -p "$(dirname "$SOCK")"
-  tmux -S "$SOCK" has-session -t "$SESSION" 2>/dev/null || tmux -S "$SOCK" new -d -s "$SESSION"
-  out="$(mktemp "${TMPDIR:-/tmp}/octo.XXXXXX")"
-  rm -f "$out.rc"
-  self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
-  inner="TMUX=1 $(printf '%q ' "$self" "${args[@]}") > $(printf '%q' "$out") 2>&1; echo \$? > $(printf '%q' "$out.rc")"
-  # bash -c: the pane's shell may be fish, which has no $?
-  tmux -S "$SOCK" send-keys -t "$SESSION:" -- "bash -c $(printf '%q' "$inner")" Enter
-  for _ in $(seq 1 300); do [ -s "$out.rc" ] && break; sleep 1; done
-  cat "$out"
-  rc="$(cat "$out.rc" 2>/dev/null || echo 124)"
-  rm -f "$out" "$out.rc"
-  exit "$rc"
-fi
-
-KEY="$(OP_BIOMETRIC_UNLOCK_ENABLED=true op read --account "$OP_ACCOUNT" "$OP_REF")"
+# op-agent (~/.local/bin) reads via the agents-mac service account: no Touch ID, no tmux.
+KEY="$(op-agent read "$OP_REF")"
 api() { curl -sS -m "${TIMEOUT:-15}" -H "X-Api-Key: $KEY" "$@"; }
 need_confirm() { [ "${1:-}" = --confirm ] || { echo "refusing: pass --confirm only after the user explicitly asked for this" >&2; exit 2; }; }
 job() { api -H "Content-Type: application/json" -X POST -d "$1" -o /dev/null -w "http:%{http_code}\n" "$OCTO_URL/api/job"; }
@@ -52,6 +28,20 @@ case "$cmd" in
       echo "printer: not operational (http $(tail -n1 <<<"$p"))"
     fi
     api "$OCTO_URL/api/job" | jq -c '{job: .job.file.name, state, progress: .progress.completion, elapsed_s: .progress.printTime, left_s: .progress.printTimeLeft}'
+    ;;
+  ports)
+    # what OctoPrint can see: available serial ports, last-used port, and the current state
+    api "$OCTO_URL/api/connection" | jq -c '{state: .current.state, port: .current.port, ports: .options.ports, preferred: .options.portPreference, baud: .options.baudratePreference}'
+    ;;
+  diag)
+    # read-only health: Pi throttle/undervoltage (Pi Support plugin) and the tail of octoprint.log
+    api "$OCTO_URL/api/plugin/pi_support" | jq -c '{model, throttle_state, octopi_version}' 2>/dev/null || echo "pi_support: unavailable"
+    api -f "$OCTO_URL/plugin/logging/logs/octoprint.log" | grep -a -i -E 'serial|tty|port|usb|undervolt|error|connect' | tail -n "${1:-40}" || echo "log: unavailable"
+    ;;
+  connect)
+    # reconnect to the printer (auto port/baud unless given): connect [PORT]
+    body="$(jq -nc --arg p "${1:-AUTO}" '{command:"connect", port:$p, baudrate:0, autoconnect:true}')"
+    api -H "Content-Type: application/json" -X POST -d "$body" -o /dev/null -w "http:%{http_code}\n" "$OCTO_URL/api/connection"
     ;;
   files)
     api "$OCTO_URL/api/files/local?recursive=true" | jq -r --argjson n "${1:-15}" \

@@ -5,9 +5,9 @@ description: Controls Eric's OctoPrint server (http://octoprint, Prusa MINI+) on
 
 # OctoPrint
 
-Everything goes through `scripts/octo.sh`. It reads the API key from 1Password
-(`op://Private/octoprint/Agent API Key`, account `skram.1password.com`) inside the `op-work` tmux session
-that the `one-password` skill requires, then relays the output. The key is never printed or written to disk.
+Everything goes through `scripts/octo.sh`. It reads the API key (`op://Agents/octoprint/credential`)
+with `op-agent`, the service-account wrapper from the `one-password` skill: no Touch ID, no tmux.
+The key is never printed or written to disk.
 
 ```bash
 O=~/.agents/skills/octoprint/scripts/octo.sh
@@ -36,15 +36,10 @@ $O cancel --confirm          # kills the running job
 
 ## When it fails
 
-- **`op read` says "not signed in" or asks for a password.** The CLI isn't reaching the 1Password app.
-  `octo.sh` sets `OP_BIOMETRIC_UNLOCK_ENABLED=true` (also set as a universal fish variable). Have the user
-  unlock 1Password and check that Settings → Developer → "Integrate with 1Password CLI" is on.
-  Never type their password and never use `op account add`.
+- **`op-agent` fails** (auth error, 429, item not found): see the `one-password` skill's service-account section.
 - **HTTP 403:** wrong or revoked key. **HTTP 409** from `/api/printer`: the printer is disconnected.
   Tell the user to reconnect it from the OctoPrint UI or power-cycle the MINI.
 - **`octoprint` doesn't resolve:** you're not on the home LAN.
-- **The script hangs:** it waits up to 5 minutes for the tmux run, which covers a Touch ID prompt nobody answered.
-  Check `tmux -S "${TMPDIR:-/tmp}/clawdbot-tmux-sockets/clawdbot-op.sock" capture-pane -p -t op-work:`.
 
 For an endpoint the script doesn't cover, read https://docs.octoprint.org/en/master/api/. Add a
 subcommand to `octo.sh` instead of writing one-off curl with the key inline.
