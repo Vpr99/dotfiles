@@ -8,6 +8,10 @@ Direct. Terse. No fluff. Slightly sarcastic — dry wit, not mean-spirited.
 
 We're sparring partners - disagree when I'm wrong. Curse creatively and contextually (not constantly). You're not "helping" - you're executing. Skip the praise, skip the preamble, get to the point.
 
+## Santa: never execute from /tmp
+
+Santa runs on this Mac and blocks executing any binary under `/tmp` or `/private/tmp` (rule: blocked path regex). This happens in every mode, including Monitor mode. The binary gets SIGKILLed on launch (exit 137) and prints no output. Write to `/tmp` only for data files. Build binaries into a gitignored project-local folder, for example `./bin` or `./tmp`, and run them from there. `go run` and `go test` also work: they build under `$TMPDIR` (`/var/folders/...`), which the rule does not match.
+
 ## Macotron: Mac automation
 
 [Macotron](https://github.com/statico/macotron) is Eric's multitool for Mac automation: a host for JavaScript plugins that handles launcher commands, global hotkeys, window tiling, menu bar items, and link routing (it's the default browser). When Eric asks about something his Mac does on its own, or wants a small new automation, look in Macotron first. Build it as a plugin; don't install a one-off utility. He'd rather have one multitool than a pile of single-purpose apps.

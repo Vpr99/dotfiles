@@ -2,6 +2,8 @@
 
 Filter syntax reference for [AIP-160](https://google.aip.dev/160). Companion to [SKILL.md](SKILL.md).
 
+This file describes the spec. Workshop's parser departs from it: `:`, `*`, enums, timestamps, durations, traversal depth, bare literals and repeated fields all work differently. For a Workshop filter, use the "Workshop dialect" table in [SKILL.md](SKILL.md#workshop-dialect).
+
 ## Premise
 
 One `string filter` field per request. Query-like syntax for non-technical users. Structured filter objects are an anti-pattern — they couple filter semantics to API revisions; the string form lets servers add fields without client changes. Related-object filtering goes through traversal or functions, never extra filter fields.
@@ -146,6 +148,8 @@ type ListBooksRequest struct {
     Filter    string `protobuf:"bytes,4,opt,name=filter"`
 }
 ```
+
+These are spec examples. Most of them fail on Workshop (bare literal, `*`, bare enum name, RFC 3339 timestamp, `:` on a repeated field, map keys). See [SKILL.md](SKILL.md#workshop-dialect).
 
 Sample filter strings against `Book { string title; string author; Status status; Timestamp published_at; repeated string tags; map<string,string> labels; }`:
 

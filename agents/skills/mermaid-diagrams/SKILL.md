@@ -7,9 +7,8 @@ description: |
   diagrams, architecture diagrams, diagram refactors, and readability fixes:
   type selection, reader-first layout, parser-safe syntax, palettes and
   dark-mode-safe styling, renderer compatibility, density control, and render
-  validation. NOT for figures delivered as images in documents or posts, or
-  draw.io native XML authoring (technical-figure or drawio-diagram from the
-  gigio-figures repository, when installed).
+  validation. NOT for figures delivered as images in documents or posts
+  (gigio-figures, when installed) or draw.io native XML authoring.
 ---
 
 # Mermaid Diagrams
