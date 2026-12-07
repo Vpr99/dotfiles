@@ -25,7 +25,7 @@ Use `pages.Refresh` (`web/pages/refresh.templ`). Put the request in `Attributes`
 
 ## In a single-file HTML widget
 
-Paste this. It needs the tongs tokens `--fg`, `--muted-fg` and `--accent` (copy the `:root` blocks from `Vault/Tongs/for-sale/artifacts/listings/template.html`). Set the tooltip text (`#refresh-tip`) to when the data was last read.
+Paste this. Put it where the `tongs-widget` skill says (its 24px box ends 12px from the tile edge, under the ×). It needs the tongs tokens `--fg`, `--muted-fg` and `--accent` (copy the `:root` blocks from `Vault/Tongs/for-sale/artifacts/listings/template.html`). Set the tooltip text (`#refresh-tip`) to when the data was last read.
 
 ```html
 <style>
