@@ -1,6 +1,6 @@
 ---
 name: tongs-refresh-button
-description: The one refresh button for tongs. Use when a tongs widget, tile, page or HTML artifact (a file pinned on a project page, like the for-sale listings) needs a refresh or reload control. Covers the templ component in the tongs app (pages.Refresh) and the copy-paste snippet for single-file HTML widgets in the Vault. Triggers on "refresh button", "reload button", "add refresh", "re-check", "update now" in a tongs widget.
+description: The one refresh button for tongs. Use when a tongs widget, tile, page or HTML artifact (a file pinned on a project page, like the for-sale listings) needs a refresh or reload control. Covers the templ component in the tongs app (pages.Refresh), which goes in the tile bar, and the snippet for a standalone HTML page (not one pinned as a widget: those get a Reload in their tile bar for free). Triggers on "refresh button", "reload button", "add refresh", "re-check", "update now" in a tongs widget.
 ---
 
 # tongs refresh button
@@ -23,9 +23,15 @@ Use `pages.Refresh` (`web/pages/refresh.templ`). Put the request in `Attributes`
 - `Path` is the `data-path` (every part of a page needs one).
 - The styles are `.refresh` in `web/assets/css/globals.css`; the spin is the `pages.Refresh` block in `web/pages/live.js`. Change them there, and change the snippet below to match.
 
-## In a single-file HTML widget
+In a widget, the button goes in the tile bar left of the ×, like the files tile (`filesBarButtons` in `web/pages/vault.templ`), never in a header row inside the body.
 
-Paste this. Put it where the `tongs-widget` skill says (its 24px box ends 12px from the tile edge, under the ×). It needs the tongs tokens `--fg`, `--muted-fg` and `--accent` (copy the `:root` blocks from `Vault/Tongs/for-sale/artifacts/listings/template.html`). Set the tooltip text (`#refresh-tip`) to when the data was last read.
+## In an HTML file pinned as a widget
+
+Add nothing. tongs renders a Reload in the tile bar of every pinned HTML file (`reloadable` in `web/pages/widgets.templ`; the click handler is in the `pages.Refresh` block of `live.js`). It reloads the frame, which re-reads the file, so a rebuilt widget shows its new data.
+
+## In a standalone HTML page
+
+Only for an HTML artifact opened on its own, not pinned. Paste this. It needs the tongs tokens `--fg`, `--muted-fg` and `--accent` (copy the `:root` blocks from `Vault/Tongs/for-sale/artifacts/listings/template.html`). Set the tooltip text (`#refresh-tip`) to when the data was last read.
 
 ```html
 <style>

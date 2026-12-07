@@ -18,9 +18,13 @@ Measured from the tile's edges, not the body's:
 | Icon buttons (24px box: refresh, archive, filter) | box ends **12px** in, so the icon is centered under the × |
 | Rows | full bleed: dividers and hover backgrounds run edge to edge; the insets live in the row's padding |
 
-So a row is `padding-inline: 12px 20px`, and a header with an icon button is `padding-inline: 12px`. A row that ends in a button and a row that ends in text get different right padding: don't give them one shared value.
+So a row is `padding-inline: 12px 20px`. A row that ends in a button and a row that ends in text get different right padding: don't give them one shared value.
 
 The reference implementation is the board (`.ledger-row` in tongs `web/assets/css/globals.css`: `padding-inline: 0.75rem 1.25rem`, archive buttons `margin-right: -0.5rem`).
+
+## Controls go in the tile bar
+
+A widget's own buttons (refresh, mark read, filter toggles) sit in the 32px tile bar, left of the ×, 4px apart, not in a header row inside the body. Don't add a summary or "checked" line above the content either: the tile title names it, and a tooltip can carry the date. The files tile is the reference: `filesBarButtons` in `web/pages/vault.templ`, rendered by `tile` in `web/pages/widgets.templ`. A new templ widget adds its buttons there the same way.
 
 ## In the tongs app (templ)
 
@@ -30,10 +34,10 @@ The reference implementation is the board (`.ledger-row` in tongs `web/assets/cs
 
 A pinned HTML file fills the tile body with **no padding** (`.tile[data-widget^="file:"] > .tile-body` and `.file-tile > .vault-body[data-kind="html"]` both drop it), so the iframe's edges are the tile's edges and the numbers above apply as-is inside the page.
 
-- Copy the `:root` token blocks and the Inter `@font-face` from `Vault/Tongs/for-sale/artifacts/listings/template.html`. It is the worked example of everything here: rows `padding: 8px 20px 8px 12px`, header `padding: 6px 12px 0`.
+- Copy the `:root` token blocks and the Inter `@font-face` from `Vault/Tongs/for-sale/artifacts/listings/template.html`. It is the worked example of everything here: rows `padding: 8px 20px 8px 12px`, no header.
 - Single file: inline scripts, styles, data and fonts, or use classic `<script src>`/`<link>`/`<img>`. The sandbox has no origin, so `fetch` and module imports fail. Keep a `template.html` plus a build script that inlines data into the shipped file, and edit only the template.
 - Body text 13px/1.4 Inter at weight 450, `tabular-nums` on anything numeric, `-webkit-font-smoothing: antialiased`.
-- Refresh or reload control: use the `tongs-refresh-button` skill. Don't draw one.
+- No refresh control in the page. tongs puts a Reload in the bar of every pinned HTML file (it reloads the frame, which re-reads the file), so the page starts with its content at the top. The page can't reach the tile bar from its sandbox; if it ever needs another bar button, that's a tongs change, not page markup.
 
 ## Check it
 
