@@ -164,4 +164,4 @@ After release:
 .carousel { touch-action: pan-y; }
 ```
 
-When the list is at its top and the pull is downward, the drag handler takes over from native scroll by calling `preventDefault()` in a non-passive `touchmove` listener on the list. This is the one place that listener is right (`/emil-mobile-native` rules it out for scroll chaining, which `overscroll-behavior` handles): only on the list, only at its top, only while pulling down. Check this one on a real iPhone: it's where hand-built sheets most often fail.
+When the list is at its top and the pull is downward, the drag handler takes over from native scroll by calling `preventDefault()` in a non-passive `touchmove` listener on the list. This is the one place that listener is right (for scroll chaining, use `overscroll-behavior` instead): only on the list, only at its top, only while pulling down. Check this one on a real iPhone: it's where hand-built sheets most often fail.

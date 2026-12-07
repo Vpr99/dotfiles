@@ -7,7 +7,7 @@ description: "Review interface code the way a design engineer would — catch th
 
 A specialized review skill. It does one thing: judge interface code against a high craft bar and report what's wrong, ranked by how much it hurts. It doesn't build features, fix unrelated bugs, or review backend logic. Point it at a diff, a component, or a page.
 
-This is the reviewing counterpart to the building skills. Where `emil-typography`, `emil-color`, `emil-surfaces`, `emil-ui-polish`, `emil-forms-and-inputs`, `emil-touch-and-accessibility`, `emil-mobile-native`, `emil-interaction-details`, `emil-performance`, `emil-animations`, and `emil-component-design` tell an agent how to *build* an interface, this skill tells it how to *catch* the interface that was built wrong. When a finding needs a precise value or a deeper rule, defer to the matching skill — this one owns the review *method* and the cross-dimensional bar, not every detail.
+This is the reviewing counterpart to the building skills. Where `emil-typography`, `emil-color`, `emil-surfaces`, `emil-ui-polish`, `emil-forms-and-inputs`, `emil-touch-and-accessibility`, `emil-interaction-details`, and `emil-animations` tell an agent how to *build* an interface, this skill tells it how to *catch* the interface that was built wrong. When a finding needs a precise value or a deeper rule, defer to the matching skill — this one owns the review *method* and the cross-dimensional bar, not every detail.
 
 ## Operating posture
 
@@ -20,14 +20,14 @@ This matters most on AI-generated UI, which is the common case now. Models produ
 Read the whole diff first, then judge it against these dimensions. The order is the triage order: a broken interaction outranks a soft shadow.
 
 1. **Correctness of interaction** — does every control actually do its job with mouse, keyboard, and touch? Focus reachable, Enter/Escape wired, no dead hover-only affordances. Delays, drag thresholds, release velocity, and timers follow `emil-interaction-details`.
-2. **Accessibility floor** — 44×44px tap targets, icon buttons labeled, focus visible, `prefers-reduced-motion` honored, contrast that passes. This is a floor, not a nice-to-have; a violation is a finding. See `emil-touch-and-accessibility`, `emil-color`, and `emil-mobile-native` for phone-specific breakage (zooming inputs, the keyboard covering inputs, sticky hover).
+2. **Accessibility floor** — 44×44px tap targets, icon buttons labeled, focus visible, `prefers-reduced-motion` honored, contrast that passes. This is a floor, not a nice-to-have; a violation is a finding. See `emil-touch-and-accessibility` and `emil-color`.
 3. **Layout stability** — no layout shift from dynamic content, tabular numbers on changing figures, reserved space for async content, no weight change on hover/active. See `emil-ui-polish`.
 4. **Motion** — justified, frequency-appropriate, strong easing, 100–300ms (page transitions up to 400ms), GPU-only properties, interruptible where it needs to be. See `emil-animations`.
 5. **Spacing & hierarchy** — consistent scale, aligned edges, clear primary action, restraint.
 6. **Type** — sane scale, comfortable line length and leading, no orphaned words in headings, no fake weights. See `emil-typography`.
 7. **Surface & depth** — shadows and borders that read as one system, concentric radii, dark-mode surfaces that aren't just inverted. See `emil-surfaces`, `emil-color`.
-8. **Component API** — is the thing being added reusable without forking, or is it a pile of boolean props? Only when the diff introduces a shared component. See `emil-component-design`.
-9. **Performance** — big lists virtualized, images sized, no render storms, nothing blocking paint. See `emil-performance`.
+8. **Component API** — is the thing being added reusable without forking, or is it a pile of boolean props? Only when the diff introduces a shared component.
+9. **Performance** — big lists virtualized, images sized, no render storms, nothing blocking paint.
 10. **Final polish** — selection, scrollbars, empty states, loading states, the details in `emil-ui-polish`.
 
 ## Escalation triggers — flag on sight

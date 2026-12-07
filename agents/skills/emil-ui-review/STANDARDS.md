@@ -12,7 +12,7 @@ A finding is a place where the code violates one of these. Rank by the priority 
 - Disabled controls look disabled and are actually unfocusable-or-explained, not just visually greyed while still firing.
 - Tooltip delays, drag thresholds, release velocity, and toast timers use the values in `emil-interaction-details`.
 
-## Accessibility floor · see `emil-touch-and-accessibility`, `emil-color`, `emil-mobile-native`
+## Accessibility floor · see `emil-touch-and-accessibility`, `emil-color`
 
 - Tap targets are ≥ 44×44px, or have an expanded hit area via padding or a pseudo-element.
 - Every icon-only button has an accessible name (`aria-label` or visually-hidden text).
@@ -61,14 +61,14 @@ A finding is a place where the code violates one of these. Rank by the priority 
 - Dark mode is a designed surface set (lighter surfaces read as closer), not a mechanical inversion. Pure `#000`/`#fff` are rarely right.
 - Gradients and fades are smooth — banding and hard stops are findings.
 
-## Component API · see `emil-component-design` (only when a shared component is introduced)
+## Component API (only when a shared component is introduced)
 
 - Composition over configuration: prefer children and compound parts over a wall of boolean props.
 - Support both controlled and uncontrolled state when the component holds state.
 - Props are named for intent, and the common case is a one-liner.
 - The component is hard to misuse — no required props that are easy to forget, no footguns.
 
-## Performance · see `emil-performance`
+## Performance
 
 - Lists that are unbounded or can exceed 200 rows are virtualized.
 - Images are sized and lazy-loaded below the fold; nothing decodes a huge asset to show a thumbnail.

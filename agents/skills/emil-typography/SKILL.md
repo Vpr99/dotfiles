@@ -24,7 +24,7 @@ Open the file that matches the problem at hand:
 
 ### Files and features
 
-**Ship `woff2` and nothing else.** It carries Brotli compression and every browser that matters accepts it. `woff` earns a place only when truly ancient browsers are a hard requirement; `ttf` and `otf` are uncompressed desktop formats that don't belong on a web server. Loading strategy — preloading, `font-display`, fallback metrics — lives in `/emil-performance`.
+**Ship `woff2` and nothing else.** It carries Brotli compression and every browser that matters accepts it. `woff` earns a place only when truly ancient browsers are a hard requirement; `ttf` and `otf` are uncompressed desktop formats that don't belong on a web server.
 
 **Forbid synthesized styles.** Ask for a bold or italic you never loaded and the browser fabricates one by thickening or slanting the real glyphs. That's an emergency fallback, not a rendering mode you want. Declare `font-synthesis: none` so a missing file surfaces as an obvious regression instead of a quietly ugly imitation.
 

@@ -7,18 +7,21 @@ synced/
 
 # NPS work skills stay out of personal dotfiles.
 workshop-database-debugging/
+workshop-qa/
 # Harness symlinks into ~/code/nps/skills.
+/advent-calendar-entry
 /agentic-actions-auditor
 /audit-context-building
 /blog-diagram
 /blog-post
 /cli-design
+/climb
+/code-comments
 /coderabbit
 /compiler-rules
 /conspiracy-board
 /content-style
 /customer-release-summary
-/daily
 /demo-video
 /design-doc
 /dev-harness
@@ -55,9 +58,7 @@ workshop-database-debugging/
 /spec-to-code-compliance
 /supply-chain-risk-auditor
 /update-deps
-/update-release-notes
 /update-roadmap
 /upsert-releases
 /variant-analysis
 /wiki
-/workshop-qa

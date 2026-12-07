@@ -53,8 +53,6 @@ The brief decides which sibling skills you take into the run. Load them **now**,
 | Cards, modals, dropdowns, elevation, borders, glass, anything that stacks | `emil-surfaces` |
 | Motion — entrances, exits, gestures, drag, press and hover feedback | `emil-animations` |
 | Inputs, buttons, validation, signup, checkout, settings | `emil-forms-and-inputs` |
-| Long lists, heavy media, anything that could feel slow | `emil-performance` |
-| The API of the component being promoted (Phase 7 only) | `emil-component-design` |
 
 **Every run, no exceptions:** `emil-ui-polish` and `emil-touch-and-accessibility` before the user ever sees the picker.
 
@@ -122,7 +120,7 @@ Dropdown entrance — decided from /proto/dropdown
 - Rejected: slide-down felt heavy at 200ms and jittery below it
 ```
 
-The rejected options are the part everyone skips and the part that saves the most time — without them the same discussion happens again in three weeks. Then integrate the winner where it belongs, following the project's conventions (file layout, naming, tokens; `emil-component-design` if it becomes a shared component), and tear the surface down: delete the prototype directory and route, and on the in-place branch revert the mount block too. Grep for the fence comments and confirm nothing is left — a dev-only picker that survives the run is exactly the dead code hard rule 1 exists to prevent. If the user wants another round instead, keep the harness and run Phase 4 again, diverging *around* the direction they gravitated to.
+The rejected options are the part everyone skips and the part that saves the most time — without them the same discussion happens again in three weeks. Then integrate the winner where it belongs, following the project's conventions (file layout, naming, tokens), and tear the surface down: delete the prototype directory and route, and on the in-place branch revert the mount block too. Grep for the fence comments and confirm nothing is left — a dev-only picker that survives the run is exactly the dead code hard rule 1 exists to prevent. If the user wants another round instead, keep the harness and run Phase 4 again, diverging *around* the direction they gravitated to.
 
 ## Invocation variants
 
