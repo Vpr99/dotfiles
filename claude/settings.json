@@ -97,5 +97,18 @@
   "verbose": true,
   "preferredNotifChannel": "notifications_disabled",
   "agentPushNotifEnabled": false,
-  "skipAutoPermissionPrompt": true
+  "skipAutoPermissionPrompt": true,
+  "skillOverrides": {
+    "emil-animations": "off",
+    "emil-color": "off",
+    "emil-forms-and-inputs": "off",
+    "emil-interaction-details": "off",
+    "emil-prototype": "off",
+    "emil-surfaces": "off",
+    "emil-touch-and-accessibility": "off",
+    "emil-typography": "off",
+    "emil-ui-polish": "off",
+    "emil-ui-review": "off",
+    "emil-unslop-design": "off"
+  }
 }
