@@ -79,5 +79,6 @@ chmod +x "$DOTFILES/claude/statusline-command.sh" "$DOTFILES/claude/statusline-w
 
 # settings.json is mutated by Claude at runtime — copy, don't link.
 copy "$DOTFILES/claude/settings.json"           "$HOME/.claude/settings.json"
+bash "$DOTFILES/scripts/claude-skills.sh"
 
 echo "Done linking."
