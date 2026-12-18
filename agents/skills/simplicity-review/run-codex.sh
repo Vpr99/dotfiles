@@ -4,7 +4,9 @@
 set -euo pipefail
 doc=$1 repo=$2 out=$3 ctx=${4:-}
 here=$(cd "$(dirname "$0")" && pwd)
-ponytail=$(ls -d ~/.claude/plugins/cache/ponytail/ponytail/*/skills/ponytail 2>/dev/null | sort -V | tail -1)/SKILL.md
+# The plugin lives in a versioned cache dir or in its marketplace checkout.
+ponytail=$({ ls -d ~/.claude/plugins/cache/ponytail/ponytail/*/skills/ponytail | sort -V | tail -1; ls -d ~/.claude/plugins/marketplaces/ponytail/skills/ponytail; } 2>/dev/null | head -1 || true)/SKILL.md
+[ -f "$ponytail" ] || { echo "run-codex.sh: ponytail SKILL.md not found under ~/.claude/plugins" >&2; exit 1; }
 {
   cat "$here/reviewer-prompt.md"
   printf '\n# Rubric: Karpathy guidelines\n\n'; cat ~/.agents/skills/karpathy-guidelines/SKILL.md
